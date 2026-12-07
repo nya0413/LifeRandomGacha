@@ -1,0 +1,28 @@
+{
+  "_help": "배경별 조명 값. lightX: 광원 방향(-1=왼쪽, 0=정면/위, 1=오른쪽). shadowStrength: 그림자 진하기(0.3~0.5). shadowTint: 그림자 색(바닥색에 가까운 짙은 색). reflect: 바닥 반사. brightness/saturate: 머신·캐릭터·오브젝트 필터. tint: 색 틴트 오버레이(rgba, 불투명도 0.08~0.12). bgScale: 바닥이 좁은 배경만 아래쪽 기준 확대(1.15~1.25). default는 배경 이미지가 아직 없을 때 쓰는 값.",
+  "default": {"lightX": 0, "shadowStrength": 0.4, "shadowTint": "#5a4a52", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,230,220,0)", "bgScale": 1},
+
+  "bg_0_low": {"lightX": 1, "shadowStrength": 0.4, "shadowTint": "#2b2622", "reflect": false, "brightness": 0.72, "saturate": 0.85, "tint": "rgba(70,82,104,0.12)", "bgScale": 1},
+  "bg_0_mid": {"lightX": -1, "shadowStrength": 0.5, "shadowTint": "#6b4a2e", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,214,160,0.08)", "bgScale": 1},
+  "bg_0_high": {"lightX": -1, "shadowStrength": 0.4, "shadowTint": "#5a3218", "reflect": true, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(255,190,120,0.10)", "bgScale": 1},
+
+  "bg_1_low": {"lightX": 0, "shadowStrength": 0.35, "shadowTint": "#23272d", "reflect": true, "brightness": 0.76, "saturate": 0.85, "tint": "rgba(110,126,150,0.12)", "bgScale": 1},
+  "bg_1_mid": {"lightX": 1, "shadowStrength": 0.5, "shadowTint": "#4e3b2c", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,178,110,0.10)", "bgScale": 1},
+  "bg_1_high": {"lightX": 0, "shadowStrength": 0.45, "shadowTint": "#5a4a3a", "reflect": false, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(255,240,200,0.08)", "bgScale": 1},
+
+  "bg_2_low": {"lightX": -1, "shadowStrength": 0.4, "shadowTint": "#2e2620", "reflect": false, "brightness": 0.72, "saturate": 0.85, "tint": "rgba(150,136,116,0.10)", "bgScale": 1},
+  "bg_2_mid": {"lightX": 0, "shadowStrength": 0.45, "shadowTint": "#6a4c30", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,220,170,0.08)", "bgScale": 1},
+  "bg_2_high": {"lightX": 0, "shadowStrength": 0.4, "shadowTint": "#5a3a22", "reflect": true, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(255,200,140,0.10)", "bgScale": 1},
+
+  "bg_3_low": {"lightX": -1, "shadowStrength": 0.35, "shadowTint": "#24221f", "reflect": false, "brightness": 0.72, "saturate": 0.85, "tint": "rgba(96,98,100,0.12)", "bgScale": 1},
+  "bg_3_mid": {"lightX": -1, "shadowStrength": 0.45, "shadowTint": "#5e5448", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(240,236,228,0.08)", "bgScale": 1},
+  "bg_3_high": {"lightX": 0, "shadowStrength": 0.4, "shadowTint": "#3a1e12", "reflect": false, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(200,120,70,0.12)", "bgScale": 1.2},
+
+  "bg_4_low": {"lightX": -1, "shadowStrength": 0.35, "shadowTint": "#2a302e", "reflect": false, "brightness": 0.76, "saturate": 0.85, "tint": "rgba(100,126,120,0.12)", "bgScale": 1.15},
+  "bg_4_mid": {"lightX": -1, "shadowStrength": 0.5, "shadowTint": "#6e5432", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,226,140,0.10)", "bgScale": 1},
+  "bg_4_high": {"lightX": -0.5, "shadowStrength": 0.35, "shadowTint": "#6a4e26", "reflect": true, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(255,214,140,0.10)", "bgScale": 1},
+
+  "bg_5_low": {"lightX": 0, "shadowStrength": 0.3, "shadowTint": "#2a2534", "reflect": false, "brightness": 0.76, "saturate": 0.85, "tint": "rgba(130,110,170,0.12)", "bgScale": 1},
+  "bg_5_mid": {"lightX": -1, "shadowStrength": 0.45, "shadowTint": "#6a4a30", "reflect": false, "brightness": 1, "saturate": 1, "tint": "rgba(255,216,170,0.08)", "bgScale": 1},
+  "bg_5_high": {"lightX": 0, "shadowStrength": 0.4, "shadowTint": "#5a2a1e", "reflect": true, "brightness": 1.02, "saturate": 1.05, "tint": "rgba(255,170,120,0.10)", "bgScale": 1}
+}

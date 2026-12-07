@@ -1,0 +1,1980 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIFE RANDOM GACHA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+/* ================= 글꼴: 화면 글자는 뚝딱감자체(픽셀), 메달 알파벳은 구미로맨스, 계량기 명찰만 Jua ================= */
+/* 뚝딱감자체의 기호(★ → ↺ ✦ 등)는 얼굴 모양 등으로 그려져서, 화살표·기호 영역(U+2190~27BF)은 기본 글꼴로 넘김 */
+@font-face{font-family:'Tuktak';src:url(assets/fonts/tuktakpotato.ttf) format('truetype');font-display:swap;unicode-range:U+0000-218F,U+27C0-10FFFF}
+@font-face{font-family:'GumiRomance';src:url(assets/fonts/gumiromance.otf) format('opentype');font-display:swap}
+/* ================= 팔레트 (에셋 교체 시 여기만 수정) ================= */
+:root{
+  --f-ui:'Tuktak',"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-medal:'GumiRomance','Tuktak',"Malgun Gothic",sans-serif;
+  /* 말랑한 버튼·카드(피그마 수정본): 안쪽 그림자 + 얕은 그림자 */
+  --soft-in:#d7c9c1; --soft-sh:inset -1px -3px 6px var(--soft-in),0 2px 4px rgba(0,0,0,.25);
+  --c-pink:#f7c6d4; --c-peach:#fbd3b8; --c-mint:#c4ead9; --c-butter:#fbeeb0; --c-lavender:#dcd0f2;
+  --c-ink:#5a4a5e; --c-ink-soft:#8a7a8e; --c-paper:#fffaf6;
+  /* 캡슐 3색: 하 / 중 / 상 (assets/fx/capsule_*.png 평균색에 맞춤) */
+  --cap-low:#b29bd3; --cap-mid:#97cebd; --cap-high:#f2c45c;
+  /* 배경 플레이스홀더 */
+  --bg-a:var(--c-peach); --bg-b:var(--c-lavender);
+  --glow:rgba(255,236,190,.9);
+  /* 메달(금·은·동)과 리본, 말풍선 */
+  --gold-1:#fff3c2; --gold-2:#ecc04a; --gold-3:#b98a1e; --gold-ink:#5e420e;
+  --silver-1:#ffffff; --silver-2:#cfd4dc; --silver-3:#8d95a2; --silver-ink:#454b55;
+  --bronze-1:#ffd9b8; --bronze-2:#d48d55; --bronze-3:#965629; --bronze-ink:#4f2a10;
+  --rib-1:#f4a6b8; --rib-2:#9fd6c4; --bubble-bg:#fffaf6;
+  /* 결과 화면 */
+  --res-a:#fde9df; --res-b:#ece4f7;
+  --radar-final:rgba(244,166,184,.45); --radar-final-line:#e98aa2; --radar-orig-line:#a99bc4; --radar-grid:rgba(90,74,94,.16);
+  --dot:#c9bde0; --dot-jp:#f2b8a0; --dot-me:#e5708f; --band:rgba(159,214,196,.35);
+  /* 엔딩 씬 */
+  --end-peach:#ffb19d; --end-ink:#22171b; --end-black:#130e10; --end-cream:#fff3ea;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#2b2430;font-family:var(--f-ui);font-synthesis:none;color:var(--c-ink);user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0;z-index:1;display:flex;align-items:center;justify-content:center}
+/* 화면 비율이 16:9가 아닐 때 남는 여백: 검은 띠 대신 지금 배경을 크게 흐리게 깔아 자연스럽게 이어 줌 */
+#backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;background:#2b2430;pointer-events:none}
+#backdrop i{position:absolute;inset:-8%;filter:blur(38px) saturate(1.08) brightness(.94);opacity:0;transition:opacity .9s ease}
+#backdrop i.on{opacity:1}
+#backdrop::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(40,25,35,.22) 100%)}
+#stage{position:relative;flex:none;width:1280px;height:720px;box-shadow:0 0 70px rgba(40,25,35,.22);overflow:hidden;overflow:clip;transform-origin:center;background:linear-gradient(160deg,var(--bg-a),var(--bg-b))}
+
+/* ---------- 배경 ---------- */
+#bg{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .8s;transform-origin:50% 100%}
+#bg.on{opacity:1}
+/* 잭팟: 머신 뒤에서 도는 금빛 광선 + 등장 커튼·타이틀 */
+#jpRays{position:absolute;left:50%;top:44%;width:1900px;height:1900px;margin:-950px 0 0 -950px;z-index:3;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.42) 0deg 7deg,rgba(255,255,255,0) 7deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#000 16%,transparent 50%);mask:radial-gradient(circle,#000 0,#000 16%,transparent 50%)}
+#jpLights{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s}
+#jpLights.on{opacity:1}
+#stage.jp #tipRing{border-color:#fff;box-shadow:0 0 0 6px rgba(255,140,100,.45),0 0 26px rgba(255,120,70,.6)}
+#jpLights .sl{position:absolute;translate:-50% -50%;animation:twinkle var(--t) ease-in-out infinite;animation-delay:var(--dl)}
+#jpLights .sl::before{content:'';position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(255,246,200,.85),rgba(255,220,120,0) 65%)}
+#jpLights .sl .svstar{position:relative}
+/* 배경 그림 속 별 램프 위에서 깜빡이는 빛 */
+#jpLights .gl{position:absolute;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,235,.95) 0,rgba(255,236,160,.55) 30%,rgba(255,220,120,0) 68%);mix-blend-mode:screen;animation:glow var(--t) ease-in-out infinite;animation-delay:var(--dl)}
+@keyframes glow{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+#stage.jpimg #jpRays{opacity:.45!important}
+@keyframes twinkle{0%,100%{opacity:.55;transform:scale(.82) rotate(-8deg)}50%{opacity:1;transform:scale(1.08) rotate(8deg)}}
+#jpRays.on{animation:jpspin 22s linear infinite}
+@keyframes jpspin{to{rotate:360deg}}
+#jpCurtain{position:absolute;inset:0;z-index:46;pointer-events:none;opacity:0;display:none;background:radial-gradient(circle at 50% 46%,#8a5a16 0,#4a2c0a 55%,#251505 100%)}
+#jpCurtain.on{display:block}
+#jpCurtain .rays{position:absolute;left:50%;top:46%;width:1800px;height:1800px;margin:-900px 0 0 -900px;opacity:.5;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.5) 0deg 6deg,rgba(255,214,120,0) 6deg 15deg);
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);animation:jpspin 9s linear infinite}
+#jpCurtain .ttl{position:absolute;left:0;right:0;top:46%;translate:0 -50%;text-align:center;font-family:var(--f-ui);font-weight:400;line-height:1.02;color:var(--gold-2,#ffd55a)}
+#jpCurtain .row{display:block;white-space:nowrap}
+#jpCurtain .r1{font-size:150px}
+#jpCurtain .r2{font-size:96px;color:#fff3c9}
+#jpCurtain .ch{display:inline-block;-webkit-text-stroke:3px #b5651d;paint-order:stroke fill;text-shadow:0 8px 0 #8a4512,0 0 40px rgba(255,200,90,.7)}
+#jpCurtain .r2 .ch{-webkit-text-stroke:3px #c06a8a;text-shadow:0 6px 0 #9c4d6e,0 0 30px rgba(255,180,210,.6)}
+#jpCurtain .stars{display:flex;justify-content:center;align-items:flex-end;gap:18px;font-size:58px;margin-bottom:10px;filter:drop-shadow(0 0 18px rgba(255,210,100,.8))}
+#jpCurtain .stars .svstar:nth-child(2){font-size:80px}
+
+/* ---------- 접지 그림자 · 바닥 반사 · 조명 틴트 (값은 data/lighting.json) ---------- */
+/* 그림자·반사는 배경과 같은 쌓임 맥락(#stage 바로 아래)에 있어야 multiply가 배경에 먹힘 */
+.gsh{position:absolute;left:0;top:0;border-radius:50%;background:var(--shadow-tint,#5a4a52);mix-blend-mode:multiply;pointer-events:none;opacity:0}
+.refl{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transform:scaleY(-1);max-width:none}
+.tint{position:absolute;pointer-events:none;background:var(--tint,transparent);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#mShS,#mShC,#mRefl{z-index:4}
+#oShS,#oShC,#oRefl{z-index:13}
+
+/* ---------- 머신 ---------- */
+/* 머신 이미지(1424×2544, 위아래 투명 여백 포함) 기준 좌표(%)는 변수로 둠: 이미지 교체 시 여기만 조정 */
+#machine{
+  --knob-x:34.34%; --knob-y:74.65%; --knob-w:19.24%;
+  --chute-x:63.5%; --chute-y:76%;   /* 캡슐이 나오는 배출구 */
+  --gauge-x:49.65%; --gauge-y:29.9%; /* 계량기 바늘 축(반원 아래 가운데) */
+  --needle-w:1.6%; --needle-h:5.2%;  /* 바늘 굵기(머신 너비 기준) · 길이(머신 높이 기준) */
+  --age-y:32.7%;                      /* 나이 글자 위치(계량기 아래 크림색 띠) */
+  --base-y:89.03%; --base-l:11.59%; --base-r:88.41%;  /* 바닥면: 받침대 맨 아래 높이와 좌우 끝 */
+  --dome-l:17%; --dome-r:17%; --dome-t:37%; --dome-b:38%;
+  position:absolute;left:50%;top:-18px;height:770px;   /* 보이는 머신이 위아래 52px 여백(바닥 y=668, 캐릭터 발끝과 같음) */aspect-ratio:1424/2544;transform:translateX(-50%);z-index:5;cursor:pointer;
+}
+#machine.hint{animation:mglow 1.1s ease-in-out infinite}
+@keyframes mglow{50%{filter:drop-shadow(0 0 18px var(--glow))}}
+#mImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#pile{position:absolute;left:var(--dome-l);right:var(--dome-r);top:var(--dome-t);bottom:var(--dome-b);overflow:hidden;pointer-events:none}
+/* 캡슐 이미지는 캔버스의 47.5%만 공 → 크기는 JS에서 공 지름 기준으로 계산 */
+/* ---------- 잭팟 머신: 릴 3개 + 레버 (machine_jackpot.png 기준 좌표) ---------- */
+#machine{--reel-t:38.6%;--reel-h:20.8%;--reel-w:16.6%;--reel1-l:21.2%;--reel2-l:41.6%;--reel3-l:62.3%;--lever-x:81.8%;--lever-y:67.4%;--lever-w:46%;--lever-tilt:15deg}
+.reel{position:absolute;top:var(--reel-t);height:var(--reel-h);width:var(--reel-w);overflow:hidden;border-radius:16%/9%;display:none;pointer-events:none}
+.reel.r1{left:var(--reel1-l)}.reel.r2{left:var(--reel2-l)}.reel.r3{left:var(--reel3-l)}
+.reel::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(120,80,20,.28),transparent 28%,transparent 72%,rgba(120,80,20,.28))}
+.strip{position:absolute;left:0;right:0;top:0}
+.strip.spin{filter:blur(1.5px)}
+.cell{height:var(--cell);display:flex;align-items:center;justify-content:center;overflow:visible}
+.cell img{width:150%;max-width:none;flex:none}
+.cell b{font-size:calc(var(--cell) * .7);line-height:1;filter:drop-shadow(0 3px 0 rgba(150,100,20,.3))}
+/* 그려 만든 입체 별(텍스트 ★ 대신). 크기는 font-size(1em)를 따름 */
+.svstar{display:block;width:1em;height:1em;overflow:visible}
+.pt .svstar{filter:drop-shadow(0 1px 2px rgba(150,100,20,.25))}
+#lever .ball{position:absolute;left:50%;top:11.5%;width:1px;height:1px;pointer-events:none}
+#lever{position:absolute;left:var(--lever-x);top:var(--lever-y);width:var(--lever-w);aspect-ratio:1;translate:-50% -84.7%;transform-origin:50% 84.7%;rotate:var(--lever-tilt);
+  background:center/100% 100% no-repeat;display:none;cursor:grab;touch-action:none;z-index:4;
+  /* 손잡이(공) 쪽만 잡히게: 그림 바깥 투명 부분은 클릭 통과 */
+  clip-path:polygon(38% 0,62% 0,62% 100%,38% 100%)}
+#lever:active{cursor:grabbing}
+#machine.slot #pile,#machine.slot #knob,#machine.slot #knobHit,#machine.slot #kRing{display:none}
+#machine.slot .reel,#machine.slot #lever{display:block}
+#machine.slot.hint #lever{animation:lpulse .9s ease-in-out infinite}
+@keyframes lpulse{50%{filter:brightness(1.2) drop-shadow(0 0 10px var(--glow))}}
+/* 전환점 카드 */
+#turnCard{position:absolute;left:50%;top:46%;translate:-50% -50%;z-index:24;background:var(--c-paper);border-radius:28px;padding:26px 40px 24px;text-align:center;box-shadow:0 16px 44px rgba(90,74,94,.25);opacity:0;pointer-events:none;min-width:360px}
+#turnCard .star{display:block;width:60px;height:60px;margin:0 auto;overflow:visible}
+#turnCard h2{font-size:30px;font-weight:400;margin:4px 0 2px}
+#turnCard .who{font-size:16px;color:var(--c-ink-soft);margin-bottom:14px}
+#turnCard .swap{display:flex;align-items:center;justify-content:center;gap:16px}
+#turnCard .swap .medal{transform:scale(1.35)}
+#turnCard .arrow{font-size:28px;font-weight:400;color:var(--c-ink-soft)}
+.medal .tstar{position:absolute;right:-5px;top:-6px;z-index:2;font-size:18px;line-height:1}
+/* 위치는 JS에서 왼쪽 위 기준으로 넣음 (rotate 속성이 transform보다 먼저 적용돼 translate(-50%)를 쓰면 위치가 틀어짐) */
+#pile img{position:absolute;aspect-ratio:1}
+#pile img.back{filter:brightness(.86) saturate(.9)}
+/* 계량기 바늘 (assets/machine/needle.png 없으면 CSS 바늘) */
+#needle{position:absolute;left:var(--gauge-x);top:var(--gauge-y);width:var(--needle-w);height:var(--needle-h);translate:-50% -100%;transform-origin:50% 100%;rotate:-75deg;pointer-events:none;
+  background:linear-gradient(var(--needle-color,#b0574a),var(--needle-color,#b0574a)) center/38% 100% no-repeat;border-radius:40% 40% 0 0}
+#needle.img{background:center bottom/contain no-repeat;border-radius:0}
+#gPivot{position:absolute;left:var(--gauge-x);top:var(--gauge-y);width:2.4%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--needle-color,#b0574a);box-shadow:0 1px 2px rgba(0,0,0,.25);pointer-events:none}
+#needle.img+#gPivot{display:none}
+/* 나이 표시: 머신과 같은 코랄·크림 톤의 둥근 명찰 */
+#ageTag{position:absolute;left:var(--gauge-x);top:var(--age-y);translate:-50% -50%;pointer-events:none;white-space:nowrap;
+  font-family:'Jua',sans-serif;font-size:13px;line-height:1;color:var(--age-text,#fff8ee);padding:3px 11px 2px;border-radius:999px;
+  background:linear-gradient(180deg,var(--age-bg1,#ffa48e),var(--age-bg2,#f2846f));border:2px solid var(--age-rim,#fff3e2);
+  box-shadow:inset 0 -2px 0 rgba(150,60,40,.18),inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 rgba(160,90,70,.25);text-shadow:0 1px 0 rgba(150,60,40,.3)}
+#ageTag:empty{display:none}
+#ageTag b{font-weight:400;font-size:17px;margin-right:1px}
+
+#knob{position:absolute;left:var(--knob-x);top:var(--knob-y);width:var(--knob-w);aspect-ratio:1;translate:-50% -50%;background:center/100% 100% no-repeat;pointer-events:none}
+#knobHit{position:absolute;left:var(--knob-x);top:var(--knob-y);width:calc(var(--knob-w) * 1.3);aspect-ratio:1;translate:-50% -50%;border-radius:50%;cursor:grab;touch-action:none;z-index:3}
+#knobHit:active{cursor:grabbing}
+#machine.hint #knob{animation:kpulse .9s ease-in-out infinite}
+@keyframes kpulse{50%{filter:brightness(1.25) drop-shadow(0 0 10px var(--glow))}}
+/* 손잡이 진행 링 */
+#kRing{position:absolute;left:var(--knob-x);top:var(--knob-y);width:calc(var(--knob-w) * 1.32);aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;transition:opacity .2s}
+#kRing.on{opacity:1}
+#kRing circle{fill:none;stroke:var(--c-butter);stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 0 4px #fff)}
+
+/* ---------- HUD / UI ---------- */
+#hud{position:absolute;left:30px;top:20px;font-size:15px;font-weight:400;letter-spacing:.02em;line-height:18px;color:var(--c-ink);background:rgba(255,250,246,.75);padding:7px 14px;border-radius:999px;z-index:20}
+/* ---------- 등급 메달: 상=A(금) 중=B(은) 하=C(동), 색 + 글자 ---------- */
+#badges{position:absolute;right:20px;top:12px;display:flex;gap:6px;z-index:20}
+.medal{position:relative;width:46px;height:66px;display:flex;flex-direction:column;align-items:center}
+.medal::before,.medal::after{content:'';position:absolute;top:28px;width:12px;height:22px;z-index:0;border-radius:0 0 3px 3px;opacity:0;transition:opacity .2s}
+.medal::before{left:11px;background:var(--rib-1);transform:rotate(16deg)}
+.medal::after{right:11px;background:var(--rib-2);transform:rotate(-16deg)}
+.medal .disc{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-medal);font-weight:400;font-size:22px;line-height:1;padding-top:2px;
+  color:var(--m-ink);background:radial-gradient(circle at 35% 30%,var(--m1),var(--m2) 58%,var(--m3));box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.12),0 3px 6px rgba(90,74,94,.25)}
+.medal .age{position:relative;z-index:1;margin-top:auto;font-size:11px;font-weight:400;color:var(--c-ink);background:rgba(255,250,246,.85);padding:1px 5px;border-radius:6px;white-space:nowrap}
+.medal.empty .disc{background:rgba(255,250,246,.5);box-shadow:inset 0 0 0 2px rgba(90,74,94,.22);color:rgba(90,74,94,.3);font-size:14px}
+.medal:not(.empty)::before,.medal:not(.empty)::after{opacity:1}
+.medal.A{--m1:var(--gold-1);--m2:var(--gold-2);--m3:var(--gold-3);--m-ink:var(--gold-ink)}
+.medal.B{--m1:var(--silver-1);--m2:var(--silver-2);--m3:var(--silver-3);--m-ink:var(--silver-ink)}
+.medal.C{--m1:var(--bronze-1);--m2:var(--bronze-2);--m3:var(--bronze-3);--m-ink:var(--bronze-ink)}
+
+/* ---------- 캐릭터 · 말풍선 ---------- */
+#char{position:absolute;left:0;top:0;z-index:7;pointer-events:none;opacity:0}
+#cImg{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 100%}
+#char.idle #cImg{animation:cbob var(--bob,2.4s) ease-in-out infinite}
+@keyframes cbob{50%{transform:translateY(-4px) scaleY(1.012)}}
+#cTint{position:absolute;inset:0}
+#cShS,#cShC,#cRefl{z-index:6}
+#bubble{position:absolute;left:0;top:0;z-index:22;max-width:330px;width:max-content;padding:8px 15px 6px;background:var(--bubble-bg);color:var(--c-ink);border-radius:22px;
+  font-size:19px;font-weight:400;line-height:1.4;word-break:keep-all;text-align:center;box-shadow:0 8px 24px rgba(90,74,94,.18);opacity:0;pointer-events:none;translate:-50% -100%}
+#bubble::after{content:'';position:absolute;left:var(--tail-x,50%);bottom:-11px;translate:-50% 0;border:12px solid transparent;border-top-color:var(--bubble-bg);border-bottom:0}
+#bubble .caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--c-ink-soft);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- 시작 화면: 아케이드 배경(bg_intro.png) 화면 안에 제목 → 스크롤하면 성별 선택 → 노란 버튼으로 시작 ---------- */
+/* 좌표는 1920×1080 배경을 1280×720 스테이지에 맞춘 값. 배경을 바꾸면 --scr-*, --go-* 만 조정 */
+#intro{position:absolute;inset:0;z-index:60;overflow:hidden;overflow:clip;background:var(--intro-bg) center/1280px 720px no-repeat,linear-gradient(160deg,var(--bg-a),var(--bg-b));
+  --scr-l:270px;--scr-t:110px;--scr-w:727px;--scr-h:337px;--go-x:997px;--go-y:603px;--go-r:39px}
+#intro.off{display:none}
+#iScreen{position:absolute;left:var(--scr-l);top:var(--scr-t);width:var(--scr-w);height:var(--scr-h);overflow:hidden;overflow:clip;border-radius:6px}
+.istep{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#iPick{opacity:0;pointer-events:none}
+/* 제목: 피그마에서 만든 입체 글자(LOGO_D, SVG) + 흰 손글씨 Gacha. 좌표는 #iScreen 기준 */
+#iTitle .logo{position:absolute;inset:0;pointer-events:none}
+.lg{position:absolute;overflow:visible;display:block}
+#iTitle .lg{animation:wave 2.6s ease-in-out infinite;animation-delay:calc(var(--k) * .07s);transform-origin:50% 80%}
+#iTitle .gacha{position:absolute;left:536px;top:202px;width:240px;height:90px;overflow:visible;filter:drop-shadow(0 2px 2px rgba(190,152,131,.55));
+  transform:rotate(-7deg);animation:tilt 3.2s ease-in-out infinite;pointer-events:none}
+#iTitle .gacha text{font-family:'Pacifico','Brush Script MT',cursive;font-size:62px;fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:1.5;stroke-dasharray:640;stroke-dashoffset:640}
+@keyframes tilt{50%{transform:rotate(-3deg) translateY(-4px)}}
+#iTitle.enter .lg{animation:none}
+@keyframes wave{0%,55%,100%{transform:none}25%{transform:translateY(-12px) rotate(-4deg)}}
+#iScroll{position:absolute;left:50%;bottom:18px;translate:-50% 0;display:flex;align-items:center;gap:6px;font-family:var(--f-ui);font-size:20px;letter-spacing:.02em;color:var(--c-ink-soft);background:none;border:none;cursor:pointer;animation:hop 1.3s ease-in-out infinite}
+.tri{width:.9em;height:.9em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+@keyframes hop{50%{transform:translateY(7px)}}
+#iPick h2{font-family:var(--f-ui);font-weight:400;font-size:30px;margin-bottom:22px;text-shadow:0 2px 0 rgba(255,255,255,.7)}
+#intro .sex{display:flex;gap:22px;justify-content:center}
+#intro .sex button{width:150px;height:196px;border:none;border-radius:20px;background:#fff;box-shadow:var(--soft-sh);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px 10px 12px;cursor:pointer;font-family:var(--f-ui);font-weight:400;font-size:20px;color:var(--c-ink)}
+#intro .sex img{height:140px;object-fit:contain;flex:1;min-height:0;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#intro .sex button:hover img{transform:translateY(-6px) rotate(-3deg)}
+#intro .sex button.on{background:#ffc6c3;box-shadow:inset -1px -3px 6px #cb8782,0 2px 4px rgba(190,152,131,.9);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#intro .sex button.on img{animation:cheer .9s ease-in-out infinite}
+@keyframes cheer{50%{transform:translateY(-8px)}}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+#iHelp{margin-top:28px;font-family:var(--f-ui);font-size:16px;color:var(--c-ink-soft);min-height:20px}
+/* 배경 그림 속 노란 아케이드 버튼 = 시작 버튼(같은 배경을 잘라 겹쳐서, 누르면 쏙 들어감) */
+#startBtn{position:absolute;left:calc(var(--go-x) - var(--go-r));top:calc(var(--go-y) - var(--go-r));width:calc(var(--go-r) * 2);height:calc(var(--go-r) * 2);border:none;padding:0;border-radius:50%;
+  background:var(--intro-bg) calc(var(--go-r) - var(--go-x)) calc(var(--go-r) - var(--go-y))/1280px 720px no-repeat;cursor:pointer;transition:transform .12s,filter .12s}
+#startBtn:disabled{cursor:default}
+#intro #startBtn:disabled:hover{transform:none}
+#startBtn:not(:disabled){animation:goglow 1.2s ease-in-out infinite}
+@keyframes goglow{50%{box-shadow:0 0 0 6px rgba(255,236,160,.75),0 0 26px 8px rgba(255,220,120,.7)}}
+#intro #startBtn.press{transform:translateY(4px) scale(.92);filter:brightness(.88)}
+#goTag{position:absolute;left:var(--go-x);top:calc(var(--go-y) - var(--go-r) - 13px);translate:-50% -100%;display:flex;align-items:center;justify-content:center;gap:6px;width:120px;height:40px;font-size:20px;font-weight:400;color:var(--c-ink);background:#fff;
+  border-radius:100px;box-shadow:var(--soft-sh);white-space:nowrap;opacity:0;pointer-events:none}
+#goTag.on{opacity:1;animation:hop 1s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06)}}
+
+/* ---------- HOW TO PLAY 말풍선(첫 단계 튜토리얼) ---------- */
+/* data-side: 말풍선이 대상의 어느 쪽에 놓이는지(left=대상 왼쪽, 꼬리는 대상 쪽) */
+#tip{position:absolute;left:0;top:0;z-index:27;width:max-content;max-width:330px;padding:14px 20px 14px;background:var(--c-paper);color:var(--c-ink);border-radius:22px;
+  box-shadow:0 0 0 3px var(--c-butter),0 12px 28px rgba(90,74,94,.25);font-size:20px;font-weight:400;line-height:1.4;word-break:keep-all;opacity:0;pointer-events:none}
+#tip .lab{display:block;font-size:12px;font-weight:400;letter-spacing:.06em;color:var(--c-ink-soft);margin-bottom:5px}
+#tip .nx{display:block;margin:12px 0 0 auto;border:none;border-radius:999px;background:var(--c-butter);color:var(--c-ink);font-family:inherit;font-weight:400;font-size:16px;padding:7px 16px 6px;cursor:pointer;box-shadow:var(--soft-sh)}
+#tip::after{content:'';position:absolute;border:13px solid transparent}
+#tip[data-side=left]::after{right:-24px;top:50%;margin-top:-13px;border-left-color:var(--c-paper)}
+#tip[data-side=right]::after{left:-24px;top:50%;margin-top:-13px;border-right-color:var(--c-paper)}
+#tip[data-side=top]::after{bottom:-24px;left:50%;margin-left:-13px;border-top-color:var(--c-paper)}
+#tip[data-side=bottom]::after{top:-24px;left:var(--tail,50%);margin-left:-13px;border-bottom-color:var(--c-paper)}
+#tip[data-side=center]::after{display:none}
+#tip[data-side=center]{text-align:center;font-size:16px;line-height:1.55;padding:26px 36px 20px;max-width:440px}
+#tip[data-side=center] .lab{display:none}
+#tip[data-side=center] .big{display:block;font-size:40px;font-weight:400;letter-spacing:.04em;margin-bottom:8px;color:var(--c-ink)}
+#tip[data-side=center] .nx{margin:16px auto 0}
+#tipRing{position:absolute;left:0;top:0;z-index:26;border-radius:50%;border:4px solid var(--c-butter);box-shadow:0 0 0 6px rgba(255,236,160,.35),0 0 24px rgba(255,220,120,.6);pointer-events:none;opacity:0;translate:-50% -50%}
+#tipRing.on{animation:ringp 1.2s ease-in-out infinite}
+@keyframes ringp{50%{transform:scale(1.12);box-shadow:0 0 0 12px rgba(255,236,160,.15),0 0 34px rgba(255,220,120,.8)}}
+/* 시작 → 게임 화면 전환용 여러 색 원 */
+#wipe{position:absolute;inset:0;width:1280px;height:720px;z-index:70;pointer-events:none;display:none}
+
+/* ---------- 모션: 파티클 · 나이 타이틀 · 버튼 ---------- */
+#fxLayer{position:absolute;inset:0;z-index:48;pointer-events:none;overflow:hidden}
+.pt{position:absolute;left:0;top:0;font-weight:900;line-height:1;will-change:transform,opacity}
+#ageCard{position:absolute;left:50%;top:42%;z-index:26;translate:-50% -50%;text-align:center;pointer-events:none;opacity:0}
+#ageCard .n{font-size:118px;font-weight:900;line-height:1;color:var(--c-paper);-webkit-text-stroke:6px var(--c-ink);paint-order:stroke fill;text-shadow:0 8px 0 rgba(90,74,94,.22)}
+#ageCard .e{display:inline-block;margin-top:10px;font-size:24px;font-weight:900;background:var(--c-butter);color:var(--c-ink);padding:6px 22px;border-radius:999px;box-shadow:0 6px 0 rgba(90,74,94,.16)}
+.btn,.rbtn,#intro button{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,background .2s}
+.btn:hover,.rbtn:hover,#intro button:not(:disabled):hover{transform:translateY(-3px) scale(1.05)}
+.btn:active,.rbtn:active,#intro button:not(:disabled):active{transform:translateY(1px) scale(.94)}
+.rbtn{animation:none}
+@media (prefers-reduced-motion:reduce){#intro .float,#iTitle .lg,#iTitle .gacha,#intro #startBtn{animation:none!important}}
+
+/* ---------- 엔딩 씬: 하프톤 전환 → 타이틀 → 인생 프로필 → 그래프 → 문구(검정) → 문구(복숭아) ---------- */
+/* 섹션은 720px씩 세로로 쌓인 트랙(#rTrack)이고, 스크롤하면 트랙이 한 칸씩 올라감 */
+#result{position:absolute;inset:0;z-index:45;display:none;background:var(--end-black);color:var(--c-ink);overflow:hidden;overflow:clip}
+#result.on{display:block}
+#rTrack{position:absolute;left:0;top:0;width:1280px;height:2880px}
+.rsec{position:absolute;left:0;width:1280px;height:720px;overflow:hidden}
+#sTitle{top:0;background:var(--end-peach)}
+#resP1{top:720px;background:linear-gradient(170deg,var(--end-cream),#ffe0d3)}
+#resP2{top:1440px;background:linear-gradient(170deg,#fff1e8,#f4e6f3)}
+#sLine1{top:2160px;background:var(--end-black)}
+#sLine2{top:2160px;background:var(--end-peach);clip-path:circle(0px at 640px 360px)}
+#endFx{position:absolute;inset:0;width:1280px;height:720px;z-index:5;pointer-events:none;opacity:0}
+#endHint{position:absolute;left:50%;bottom:20px;translate:-50% 0;z-index:6;display:flex;align-items:center;gap:6px;border:none;background:none;font-family:inherit;font-size:20px;font-weight:400;color:var(--hint-c,#b47261);cursor:pointer;opacity:0;animation:hop 1.3s ease-in-out infinite}
+#endHint.light{color:var(--end-peach)}
+.rbtn{position:absolute;font-family:inherit;font-weight:800;border:none;border-radius:999px;background:var(--c-paper);color:var(--c-ink);cursor:pointer;opacity:0;pointer-events:none;box-shadow:0 4px 12px rgba(90,74,94,.15)}
+/* 타이틀: 큰 글자 + 손글씨 Gacha + 무지개 캡슐 */
+/* LIFE RANDOM = 시작 화면과 같은 입체 글자(LOGO_END 좌표), Gacha = 흰 손글씨 */
+#sTitle .logo{position:absolute;inset:0;z-index:1;pointer-events:none}
+#sTitle .lg{opacity:0}
+#tScript{position:absolute;left:740px;top:272px;width:720px;height:280px;overflow:visible;transform:rotate(-7deg);pointer-events:none;z-index:3;filter:drop-shadow(0 4px 4px rgba(180,114,97,.45))}
+#tScript text{font-family:'Pacifico','Brush Script MT',cursive;font-size:178px;fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:3;stroke-dasharray:1800;stroke-dashoffset:1800}
+#endCap{position:absolute;left:757px;top:415px;width:540px;z-index:2;translate:-50% -50%;opacity:0;pointer-events:none;filter:drop-shadow(0 26px 30px rgba(34,23,27,.28))}
+#endCap.idle{animation:capfloat 3.4s ease-in-out infinite}
+@keyframes capfloat{50%{transform:translateY(-18px) rotate(5deg)}}
+#tSub{position:absolute;left:78px;top:520px;font-size:128px;line-height:1.1;color:#b47261;opacity:0;z-index:3}
+/* 인생 프로필 */
+#result h1.ph{position:absolute;left:44px;top:24px;font-size:32px;font-weight:400;letter-spacing:.02em}
+#result h1.ph small{font-size:15px;color:var(--c-ink-soft);margin-left:12px;font-weight:400}
+#rCards{position:absolute;left:40px;top:84px;width:690px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.rcard{position:relative;height:250px;background:rgba(255,250,246,.9);border-radius:22px;box-shadow:0 6px 16px rgba(90,74,94,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 10px 14px;opacity:0}
+.rcard img{height:150px;max-width:190px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(90,74,94,.18))}
+.rcard .lab{margin-top:12px;font-size:20px;font-weight:400;text-align:center;line-height:1.25}
+.rcard .lab span{display:block;font-size:13px;color:var(--c-ink-soft);font-weight:400;margin-top:2px}
+.rcard .medal{position:absolute;right:8px;top:8px;height:46px}
+.rcard .medal .age{display:none}
+.rcard.turn{box-shadow:0 0 0 3px var(--gold-2),0 6px 16px rgba(90,74,94,.12)}
+.rcard .was{position:absolute;left:12px;top:12px;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:13px;font-weight:800;color:var(--gold-3);background:var(--gold-1);border-radius:8px;padding:3px 7px}
+#rRadar{position:absolute;left:770px;top:60px;width:400px;height:400px}
+#rRadar text{font-family:inherit;font-weight:400;font-size:15px;fill:var(--c-ink)}
+#rScore{position:absolute;left:820px;top:470px;width:300px;text-align:center}
+#rScore .k{font-size:16px;font-weight:400;color:var(--c-ink-soft)}
+#rScore .v{font-size:80px;font-weight:400;line-height:1.02;font-variant-numeric:tabular-nums}
+#rScore .v small{font-size:28px;margin-left:2px}
+#rScore .sub{font-size:16px;font-weight:400;color:var(--c-ink-soft);min-height:24px}
+#rScore .sub b{color:var(--gold-3);font-weight:400}
+#rScore .sub i{font-style:normal;font-family:"Pretendard","Malgun Gothic",sans-serif}
+/* 그래프 */
+#resP2 h2{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:28px;font-weight:400;letter-spacing:.02em}
+#resP2 h2 span{color:var(--c-ink-soft);font-size:20px;font-weight:400;margin-left:12px}
+#rDist{position:absolute;left:60px;right:60px;top:110px;height:450px;background:rgba(255,250,246,.6);border-radius:28px}
+#rAxis{position:absolute;left:60px;right:60px;bottom:52px;height:2px;background:rgba(90,74,94,.35)}
+#rAxis .tk{position:absolute;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:700;color:var(--c-ink-soft)}
+#rAxis .tk::before{content:'';position:absolute;left:50%;top:-10px;width:1px;height:8px;background:rgba(90,74,94,.35)}
+#rBand{position:absolute;bottom:54px;height:350px;background:var(--band);border-radius:14px 14px 0 0;opacity:0}
+#rBand span{position:absolute;left:50%;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:800;color:var(--c-ink-soft);white-space:nowrap}
+.dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--dot);opacity:0}
+.dot.jp{background:var(--dot-jp)}
+.dot.me{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--dot-me);box-shadow:0 0 0 4px rgba(255,250,246,.9),0 0 16px var(--dot-me);z-index:3}
+#meTag{position:absolute;translate:-50% -100%;margin-top:-20px;font-size:15px;font-weight:400;color:var(--c-paper);background:var(--dot-me);padding:3px 11px;border-radius:999px;opacity:0;z-index:4;white-space:nowrap}
+/* 마무리 문구 */
+.lineTxt{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;font-family:var(--f-ui);font-size:80px;line-height:1.2;white-space:nowrap}
+#sLine1 .lineTxt{color:var(--end-peach)}
+/* 문구2: 캡슐이 쏟아져 화면을 채우고, 가운데 크림색 카드에 문구 */
+#sLine2{background:radial-gradient(ellipse at 50% 50%,#ffe2d6 0%,var(--end-peach) 58%,#ff9b84 100%)}
+#sLine2 .lineTxt{left:50%;right:auto;width:822px;translate:-50% -50%;z-index:3;color:var(--end-ink);font-size:52px;line-height:121px;height:121px;padding:0;border-radius:100px;
+  background:#fff;box-shadow:inset -1px -3px 6px var(--soft-in),0 2px 4px rgba(0,0,0,.25),0 22px 44px rgba(34,23,27,.22);opacity:0}
+#capRain{position:absolute;inset:0;z-index:1;pointer-events:none}
+#capRain .cp{position:absolute;left:0;top:0;will-change:transform}
+#capRain .cp img{display:block;width:100%;animation:cpbob var(--t,3s) ease-in-out infinite;animation-delay:var(--dl,0s)}
+#capRain .cp.back img{filter:brightness(.94) saturate(.95)}
+@keyframes cpbob{50%{transform:translateY(-9px) rotate(var(--rr,6deg))}}
+#trail{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:90;pointer-events:none}
+#sLine2 #replay{z-index:4}
+.lineTxt .ch{display:inline-block;opacity:0}
+.lineTxt .sp{display:inline-block;width:.32em}
+#lineCap{position:absolute;left:640px;top:2520px;width:440px;height:440px;translate:-50% -50%;opacity:0;z-index:3;pointer-events:none}
+#lineCap img{position:absolute;inset:0;width:100%;height:100%}
+#lineCap .c-top{clip-path:inset(0 0 50.4% 0)}
+#lineCap .c-bot{clip-path:inset(49.6% 0 0 0)}
+#replay{left:50%;translate:-50% 0;bottom:110px;width:179px;height:44px;font-family:var(--f-ui);font-size:20px;font-weight:400;padding:0;background:#fff;color:var(--c-ink);box-shadow:var(--soft-sh),0 10px 24px rgba(34,23,27,.2)}
+#hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:18px;font-weight:700;color:var(--c-ink);background:rgba(255,250,246,.85);padding:10px 22px;border-radius:999px;z-index:20;white-space:nowrap;transition:opacity .3s}
+#hint:empty{opacity:0}
+.btn{position:absolute;z-index:30;border:none;border-radius:999px;background:rgba(255,250,246,.85);color:var(--c-ink);font-family:inherit;font-weight:700;font-size:14px;line-height:1;padding:9px 14px;cursor:pointer}
+#muteBtn{left:30px;bottom:20px;display:flex;align-items:center;gap:5px;font-size:16px;font-weight:400;padding:6px 12px 6px 10px}
+#muteBtn svg{width:16px;height:16px;flex:none}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;font-weight:800;background:var(--c-paper);padding:18px 30px;border-radius:24px;box-shadow:0 10px 30px rgba(90,74,94,.25);z-index:40;opacity:0;pointer-events:none}
+
+/* ---------- 캡슐 선택 ---------- */
+#dim{position:absolute;inset:0;background:var(--dim,rgba(90,74,94,.38));opacity:0;pointer-events:none;z-index:10}
+/* 캡슐 층이 오브젝트(#reveal)보다 위: 아랫 반쪽 안에서 물건이 솟아오르는 것처럼 보이게 함 */
+#capLayer{position:absolute;inset:0;z-index:15;pointer-events:none}
+/* .cap 크기 = 공 지름. 캡슐 이미지는 캔버스의 47.5%만 공이라 이미지를 키워 공을 상자에 맞춤 */
+.cap{position:absolute;left:0;top:0;pointer-events:none}
+.cap .cin{position:absolute;inset:0;transition:transform .2s,filter .2s}
+.cap img{position:absolute;width:210.5%;left:-55.25%;top:-52.1%;max-width:none;pointer-events:none;user-select:none}
+.cap .c-top{clip-path:inset(0 0 50.6% 0);opacity:0}
+.cap .c-bot{clip-path:inset(49.4% 0 0 0);opacity:0}
+/* 미스터리 캡슐: 등급 색을 숨긴 크림색 (3개 모두 같은 이미지라 밝기로도 구분 안 됨) */
+.cap.mystery .c-full{filter:var(--mystery-filter,grayscale(1) sepia(.35) brightness(1.02) contrast(.95))}
+.cap .q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--ball) * .36);line-height:1;color:#fff;text-shadow:0 2px 8px rgba(90,74,94,.35);transition:opacity .25s}
+.cap.revealed .q{opacity:0}
+.cap.pickable{pointer-events:auto;cursor:pointer}
+.cap.pickable:hover .cin{transform:translateY(-10px) scale(1.06);filter:drop-shadow(0 0 16px var(--glow))}
+.cap.pickable .cin{animation:bob 1.6s ease-in-out infinite,wig 2.6s ease-in-out infinite;animation-delay:var(--bd,0s),calc(var(--bd,0s) * 2)}
+@keyframes wig{0%,82%,100%{rotate:0deg}87%{rotate:-10deg}92%{rotate:8deg}96%{rotate:-4deg}}
+@keyframes bob{50%{translate:0 -6px}}
+/* 한 번 클릭 개봉 */
+.cap.openable{pointer-events:auto;cursor:pointer}
+.cap.openable .cin{animation:wig 1.5s ease-in-out infinite,glowp 1.5s ease-in-out infinite}
+@keyframes glowp{50%{filter:drop-shadow(0 0 22px var(--glow)) brightness(1.06)}}
+.cap.openable:hover .cin{filter:drop-shadow(0 0 18px var(--glow))}
+.cap .leak{position:absolute;left:4%;right:4%;top:50%;height:0;translate:0 -50%;border-radius:50%;background:#fffbe8;box-shadow:0 0 18px 8px var(--glow);opacity:0;transition:height .25s,opacity .25s}
+.cap .c-top{transition:transform .28s cubic-bezier(.3,1.6,.5,1)}
+
+/* ---------- 개봉 / 오브젝트 ---------- */
+#reveal{position:absolute;left:0;top:0;width:100%;height:100%;z-index:14;pointer-events:none}
+#rGlow{position:absolute;left:640px;top:320px;width:520px;height:520px;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--glow) 0%,rgba(255,236,190,.35) 40%,transparent 70%);opacity:0}
+#rObj{position:absolute;left:640px;top:320px;max-width:320px;max-height:300px;translate:-50% -50%;opacity:0;filter:drop-shadow(0 12px 18px rgba(90,74,94,.25))}
+#rObj.big{max-width:380px;max-height:505px}
+#reveal.scene #rCap{display:none}
+#rCap{position:absolute;left:640px;top:520px;translate:-50% 0;font-size:22px;font-weight:400;color:var(--c-ink);background:rgba(255,250,246,.9);padding:8px 20px;border-radius:999px;opacity:0;white-space:nowrap}
+#white{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50}
+/* 잭팟 회상 전환: 화면보다 큰 화살표(>) 띠가 쫙 지나감. back = 과거로(←), fwd = 지금으로(→) */
+#chev{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:49;pointer-events:none;display:none;overflow:hidden}
+#chev.on{display:block}
+#chev.back{transform:scaleX(-1)}
+#chev svg{position:absolute;left:0;top:0;height:720px;overflow:visible}
+/* ---------- 스토리 영상 (화이트아웃 위 전체 화면) ---------- */
+#vidWrap{position:absolute;inset:0;z-index:55;opacity:0;display:none;background:#fff}
+#vidWrap.on{display:block}
+#story{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
+#skipBtn{right:24px;bottom:20px;left:auto;z-index:56}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="bg"></div>
+  <div id="jpRays"></div>
+  <div id="jpLights"></div>
+
+  <img id="mRefl" class="refl" alt="" draggable="false">
+  <div class="gsh" id="mShS"></div><div class="gsh" id="mShC"></div>
+  <div id="machine">
+    <img id="mImg" alt="" draggable="false">
+    <div id="pile"></div>
+    <div id="needle"></div><div id="gPivot"></div><div id="ageTag"></div>
+    <div id="knob"></div>
+    <div class="reel r1"><div class="strip"></div></div><div class="reel r2"><div class="strip"></div></div><div class="reel r3"><div class="strip"></div></div>
+    <div id="mTint" class="tint" style="inset:0;display:none"></div>
+    <div id="lever" title="레버를 아래로 당겨 보세요"><i class="ball"></i></div>
+    <svg id="kRing" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" pathLength="360" stroke-dasharray="0 360" transform="rotate(-90 50 50)"/></svg>
+    <div id="knobHit" title="손잡이를 돌려 보세요"></div>
+  </div>
+
+  <div id="dim"></div>
+  <div id="capLayer"></div>
+  <img id="oRefl" class="refl" alt="" draggable="false">
+  <div class="gsh" id="oShS"></div><div class="gsh" id="oShC"></div>
+  <div id="reveal"><div id="rGlow"></div><img id="rObj" alt="" draggable="false"><div id="oTint" class="tint" style="opacity:0"></div><div id="rCap"></div></div>
+  <div id="ageCard"><div class="n"></div><div class="e"></div></div>
+  <div id="fxLayer"></div>
+  <div id="tipRing"></div><div id="tip"></div>
+  <canvas id="wipe" width="1280" height="720"></canvas>
+  <div id="jpCurtain"><div class="rays"></div><div class="ttl"><span class="stars"></span><span class="row r1"></span><span class="row r2"></span></div></div>
+  <div id="chev"></div>
+  <div id="white"></div>
+  <div id="vidWrap"><video id="story" playsinline preload="auto"></video><button class="btn" id="skipBtn">건너뛰기 ▶▶</button></div>
+
+  <img id="cRefl" class="refl" alt="" draggable="false">
+  <div class="gsh" id="cShS"></div><div class="gsh" id="cShC"></div>
+  <div id="char"><img id="cImg" alt="" draggable="false"><div id="cTint" class="tint"></div></div>
+  <div id="bubble"></div>
+  <div id="turnCard"><svg class="star" viewBox="0 0 60 60"><defs><filter id="star3d" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="1" dy="2"/><feGaussianBlur stdDeviation="2" result="hb"/><feComposite in="SourceAlpha" in2="hb" operator="arithmetic" k2="1" k3="-1" result="hm"/><feFlood flood-color="#ffe9ae"/><feComposite in2="hm" operator="in" result="h"/><feOffset in="SourceAlpha" dx="-1" dy="-2"/><feGaussianBlur stdDeviation="2" result="lb"/><feComposite in="SourceAlpha" in2="lb" operator="arithmetic" k2="1" k3="-1" result="lm"/><feFlood flood-color="#e69200"/><feComposite in2="lm" operator="in" result="l"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="h"/><feMergeNode in="l"/></feMerge></filter></defs><path d="M30 3.5l7.6 16.2 17.6 2.3-12.9 12.3 3.3 17.5L30 43.3l-15.6 8.5 3.3-17.5L4.8 22l17.6-2.3z" fill="#ffba00" stroke="#ffba00" stroke-width="3" stroke-linejoin="round" filter="url(#star3d)"/></svg><h2>전환점</h2><div class="who"></div><div class="swap"></div></div>
+
+  <div id="hud"></div>
+  <div id="badges"></div>
+  <div id="result">
+    <div id="rTrack">
+      <!-- 1) 타이틀 -->
+      <section class="rsec" id="sTitle">
+        <h1 class="logo" aria-label="LIFE RANDOM"></h1>
+        <img id="endCap" alt="" draggable="false">
+        <svg id="tScript" viewBox="0 0 720 280"><text x="10" y="210">Gacha</text></svg>
+        <div id="tSub">ENDING</div>
+      </section>
+      <!-- 2) 인생 프로필: 뽑은 요소 6개 + 레이더 + 총점 -->
+      <section class="rsec" id="resP1">
+        <h1 class="ph">나의 인생 프로필 <small></small></h1>
+        <div id="rCards"></div>
+        <svg id="rRadar" viewBox="-165 -165 330 330"></svg>
+        <div id="rScore"><div class="k">총점</div><div class="v"><span>0</span><small>점</small></div><div class="sub"></div></div>
+      </section>
+      <!-- 3) 그래프: 가상 인물 36명 분포 -->
+      <section class="rsec" id="resP2">
+        <h2>가상 인물 200명의 총점 <span></span></h2>
+        <div id="rDist"><div id="rBand"><span>70 ~ 85점</span></div><div id="rAxis"></div><div id="meTag">나</div></div>
+      </section>
+      <!-- 4) 문구1(검정) · 5) 문구2(복숭아, 캡슐에서 원으로 퍼지며 덮음) -->
+      <section class="rsec" id="sLine1"><div class="lineTxt"></div></section>
+      <section class="rsec" id="sLine2"><div id="capRain"></div><div class="lineTxt"></div><button id="replay" class="rbtn">한 번 더 뽑기 ↺</button></section>
+      <div id="lineCap"><img class="c-top" alt="" draggable="false"><img class="c-bot" alt="" draggable="false"></div>
+    </div>
+    <canvas id="endFx" width="1280" height="720"></canvas>
+    <button id="endHint">SCROLL <svg class="tri" viewBox="0 0 24 24"><path d="M12 19.5 3.5 6h17z"/></svg></button>
+  </div>
+  <div id="intro">
+    <div id="iScreen">
+      <div class="istep" id="iTitle">
+        <h1 class="logo" aria-label="LIFE RANDOM Gacha"></h1><svg class="gacha" aria-hidden="true" viewBox="0 0 240 90"><text x="0" y="62">Gacha</text></svg>
+        <button id="iScroll">SCROLL <svg class="tri" viewBox="0 0 24 24"><path d="M12 19.5 3.5 6h17z"/></svg></button>
+      </div>
+      <div class="istep" id="iPick">
+        <h2>누구의 인생을 뽑아 볼까요?</h2>
+        <div class="sex"><button data-sex="f"><img alt="" draggable="false"><span>여자</span></button><button data-sex="m"><img alt="" draggable="false"><span>남자</span></button></div>
+        <div id="iHelp">고른 뒤 노란 버튼을 눌러 시작해요</div>
+      </div>
+    </div>
+    <button id="startBtn" disabled aria-label="시작하기"></button>
+    <div id="goTag">시작하기 <svg class="tri" viewBox="0 0 24 24"><path d="M12 19.5 3.5 6h17z"/></svg></div>
+  </div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <button class="btn" id="muteBtn"></button>
+  <canvas id="trail" width="1280" height="720"></canvas>
+</div></div>
+
+<script>
+'use strict';
+/* ================= 기본 유틸 ================= */
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+const Q=new URLSearchParams(location.search);
+const PARAM={
+  grades:(Q.get('g')||'').split(',').filter(x=>['low','mid','high'].includes(x)),
+  fast:Math.max(.1,parseFloat(Q.get('fast'))||1),
+  novideo:Q.has('novideo'),
+  sex:['m','f'].includes(Q.get('sex'))?Q.get('sex'):'',   // 테스트용: 성별 고정 + 시작 화면 건너뛰기
+  jp:['mid','high'].includes(Q.get('jp'))?Q.get('jp'):'',   // 테스트용: 잭팟 전환점 등급 고정
+};
+let BOOST=1;                        // 단계별 연출 배속(두 번째 단계부터 머신·캡슐 연출만 2배)
+const sp=()=>PARAM.fast*BOOST;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms/sp()));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function anim(el,kf,{d=400,e='ease',delay=0,fill='none'}={}){
+  return el.animate(kf,{duration:d/sp(),easing:e,delay:delay/sp(),fill}).finished.catch(()=>{});
+}
+
+/* ================= 스테이지 스케일링 ================= */
+let K=1;
+// 여백 배경: 시작 화면 → 아케이드 그림, 게임 → 지금 배경, 엔딩 → 지금 섹션 색. 두 장을 번갈아 겹쳐 부드럽게 바꿈
+const backdrop=document.createElement('div');backdrop.id='backdrop';backdrop.innerHTML='<i></i><i></i>';document.body.prepend(backdrop);
+let bdKey='',bdI=0;
+function backdropSrc(){
+  const intro=document.getElementById('intro');
+  if(intro&&!intro.classList.contains('off'))return `url("${ASSET.introBg}")`;
+  if(ST.inEnding){const secs=[...document.querySelectorAll('#rTrack .rsec')];let el=secs[Math.min(ST.endSection||0,3)];
+    const l2=document.getElementById('sLine2');if((ST.endSection||0)>=3&&l2&&!getComputedStyle(l2).clipPath.includes('circle(0px'))el=l2;
+    if(!el)return '#2b2430';const cs=getComputedStyle(el);return cs.backgroundImage!=='none'?cs.backgroundImage:cs.backgroundColor}
+  const bg=document.getElementById('bg');
+  if(bg&&bg.classList.contains('on')&&bg.style.backgroundImage)return bg.style.backgroundImage;
+  return 'linear-gradient(160deg,var(--bg-a),var(--bg-b))';
+}
+function syncBackdrop(){try{const k=backdropSrc();if(k===bdKey)return;bdKey=k;
+  const L=backdrop.children,nx=L[bdI^1];nx.style.background=/^(url|linear|radial)/.test(k)?`${k} center/cover no-repeat`:k;
+  nx.classList.add('on');L[bdI].classList.remove('on');bdI^=1}catch(e){}}
+setInterval(syncBackdrop,300);
+function fit(){K=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${K})`}
+addEventListener('resize',fit);fit();
+
+/* ================= 에셋 경로 (파일명은 여기서만 관리) ================= */
+const ASSET={
+  machine:      'assets/machine/machine_empty.png',
+  machineJackpot:'assets/machine/machine_jackpot.png',
+  knob:         'assets/machine/knob.png',
+  needle:       'assets/machine/needle.png',   // 계량기 바늘(세로, 축은 아래 가운데). 없으면 CSS 바늘
+  lever:        'assets/fx/lever.png',
+  introBg:      'assets/backgrounds/bg_intro.png',
+  startBg:      'assets/backgrounds/bg_start.png',
+  jackpotBg:    'assets/backgrounds/bg_jackpot.png',   // 잭팟 머신을 돌릴 때 배경(없으면 파스텔 그라데이션)   // 첫 머신(0세 뽑기 전) 하늘 배경
+  capsuleEnding:'assets/fx/capsule_ending.png',   // 엔딩 씬 무지개 캡슐   // 시작 화면 아케이드 배경(1920×1080)
+  capsule:g=>   `assets/fx/capsule_${g}.png`,
+  character:(sex,g,age)=>`assets/characters/${sex}_${g}_${age}.png`,   // 실제 나이 0,10,18,28,45,65
+  object:(i,g)=>`assets/objects/${i}_${g}.png`,
+  bg:(i,g)=>    `assets/backgrounds/bg_${i}_${g}.png`,
+  video:(i,g)=> `assets/videos/story_${i}_${g}.mp4`,
+};
+
+/* ================= 규칙 데이터 ================= */
+const EL=[
+  {age:0, key:'family',   name:'가족·출생'},
+  {age:10,key:'housing',  name:'거주'},
+  {age:18,key:'education',name:'교육'},
+  {age:28,key:'career',   name:'일과 커리어'},
+  {age:45,key:'finance',  name:'경제'},
+  {age:65,key:'support',  name:'사회적 지원'},
+];
+const GRADES=['low','mid','high'];
+function rollGrade(){const r=Math.random();return r<.3?'low':r<.7?'mid':'high'}
+
+/* ================= 효과음 (WebAudio 합성) ================= */
+let AC=null,muted=false,musicOff=false;   // muted: 전체(지금은 안 씀), musicOff: 하단 버튼 = 배경음악만 끔
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,dur,type='sine',vol=.15,delay=0,f2=null){
+  const a=ac();if(!a||muted)return;const t=a.currentTime+delay;
+  const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05);
+}
+function noise(dur,vol=.1,delay=0,freq=1500,ftype='bandpass'){
+  const a=ac();if(!a||muted)return;const t=a.currentTime+delay;
+  const b=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type=ftype;f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f).connect(g).connect(a.destination);s.start(t);
+}
+const SFX={
+  knob:()=>{tone(560+Math.random()*80,.05,'triangle',.12);noise(.04,.08,0,1800)},
+  clunk:()=>{tone(180,.18,'square',.08,0,90);noise(.12,.15,0,600,'lowpass')},
+  roll:()=>{for(let i=0;i<6;i++)tone(700-i*60,.05,'triangle',.06,i*.06)},
+  pop:()=>{tone(880,.12,'sine',.15,0,1320)},
+  drop:()=>{tone(520,.09,'sine',.12,0,980);noise(.05,.05,0,2500)},
+  bounce:()=>{tone(300,.08,'sine',.08,0,220)},
+  select:()=>{tone(660,.08,'triangle',.12);tone(990,.12,'triangle',.1,.06)},
+  open:()=>{noise(.18,.14,0,3200,'highpass');tone(700,.15,'sine',.12,0,1400)},
+  rv_low:()=>{tone(392,.35,'triangle',.12);tone(330,.5,'triangle',.11,.18)},
+  rv_mid:()=>{tone(523,.3,'triangle',.12);tone(659,.4,'triangle',.12,.14)},
+  rv_high:()=>{[523,659,784,1047].forEach((f,k)=>tone(f,.35,'triangle',.12,k*.09))},
+  whoosh:()=>{noise(.6,.09,0,1400,'bandpass')},
+  rattle:()=>{for(let i=0;i<7;i++){noise(.05,.09,i*.1,900+Math.random()*900);tone(240+Math.random()*120,.05,'triangle',.04,i*.1)}},
+  crack1:()=>{noise(.07,.12,0,3200,'highpass');tone(820,.06,'square',.05)},
+  crack2:()=>{noise(.09,.15,0,3600,'highpass');tone(980,.08,'square',.06);tone(1300,.1,'sine',.06,.05)},
+  crack3:()=>{noise(.12,.18,0,4000,'highpass')},
+  needle:()=>{tone(1200,.04,'triangle',.06);tone(1500,.05,'triangle',.05,.18)},
+};
+/* ================= 사운드 파일 (assets/sounds) — 없거나 file://로 열면 위 합성음으로 대체 ================= */
+// 이름: [파일, 앞쪽 무음(초), 음량]
+const SND={bgm:['bgm',.05,.30],click:['click',.06,.7],knob:['knob',.06,2.2],reels:['reels',.02,.55],
+  rv_high:['rv_high',.17,.45],rv_mid:['rv_mid',.09,1.1],rv_low:['rv_low',.15,.4],start:['start',.15,1],
+  type:['type2',.02,.45],wipeIn:['wipe_open',.045,.8],wipeOut:['wipe_close',.04,.8]};
+const SBUF={};let master=null,bgmBus=null,musicOut=null;
+function buses(){const a=ac();if(!a)return null;if(!master){master=a.createGain();master.gain.value=muted?0:1;master.connect(a.destination);musicOut=a.createGain();musicOut.gain.value=musicOff?0:1;musicOut.connect(master);bgmBus=a.createGain();bgmBus.gain.value=0;bgmBus.connect(musicOut)}return a}
+async function loadSounds(){const a=buses();if(!a)return;
+  await Promise.all(Object.entries(SND).map(async([k,[file]])=>{try{const r=await fetch(`assets/sounds/${file}.mp3`);if(!r.ok)return;SBUF[k]=await a.decodeAudioData(await r.arrayBuffer())}catch(e){}}));}
+// 파일 소리 재생. 성공하면 {stop(fade)}를, 파일이 없으면 null을 돌려줌(그때는 합성음을 씀)
+function playSnd(k,{vol=1,rate=1,loop=false,offset=null,bus=null}={}){
+  const a=buses(),b=SBUF[k];if(!a||!b)return null;if(muted&&!bus)return {stop(){}};
+  const src=a.createBufferSource(),g=a.createGain();src.buffer=b;src.playbackRate.value=rate;src.loop=loop;
+  const lead=SND[k][1];if(loop){src.loopStart=lead;src.loopEnd=b.duration}
+  g.gain.value=SND[k][2]*vol;src.connect(g).connect(bus||master);src.start(0,offset!=null?offset:lead);
+  return {src,g,stop(fade=.12){try{const t=a.currentTime;g.gain.setTargetAtTime(0,t,fade/3);src.stop(t+fade+.05)}catch(e){}}};
+}
+// 합성음 이름 → 파일 소리로 바꿔 냄(손잡이 소리는 겹치지 않게 간격을 둠)
+const SFX_FILE={select:'click',knob:'knob',wipeIn:'wipeIn',wipeOut:'wipeOut'};
+let knobAt=0;
+const sfx=n=>{try{
+  const fk=SFX_FILE[n];
+  if(fk&&SBUF[fk]){if(n==='knob'){const t=performance.now();if(t-knobAt<300)return;knobAt=t}playSnd(fk);return}
+  SFX[n]&&SFX[n]()}catch(e){}};
+SFX.wipeIn=SFX.wipeIn||(()=>SFX.whoosh());SFX.wipeOut=SFX.wipeOut||(()=>SFX.whoosh());
+// 말풍선 타자음: 글자를 치는 동안만 반복 재생
+function typeLoop(){const b=SBUF.type;return b?playSnd('type',{loop:true,offset:Math.random()*(b.duration-1)}):null}
+
+/* ---------- 배경음악: 첫 입력 때 시작, 상태에 따라 음량·속도를 바꾸고 엔딩에서는 오르골 루프로 넘어감 ---------- */
+let bgm=null,bgmOn=false,bgmMode='',endBox=null;
+function startBgm(){if(bgmOn)return;const a=buses();if(!a)return;bgmOn=true;
+  if(SBUF.bgm){bgm=playSnd('bgm',{loop:true,vol:1,bus:bgmBus})}
+  setBgmMode(ST.state,true);}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ac();startBgm()},{capture:true}));
+const JP_STATES=['jackpot','await-lever','reels','turning-point'];
+function setBgmMode(st,force){
+  if(!bgmOn||!bgmBus)return;
+  const end=st==='result'||st==='done'||st.startsWith('end-')||st==='await-scroll'&&ST.inEnding;
+  const m=end?'end':st==='video'?'duck':JP_STATES.includes(st)?'jp':st==='flashback'?'soft':'play';
+  if(m===bgmMode&&!force)return;bgmMode=m;
+  const a=AC,t=a.currentTime;
+  bgmBus.gain.cancelScheduledValues(t);bgmBus.gain.setTargetAtTime({end:0,duck:.18,jp:1.1,soft:.55,play:1}[m],t,m==='end'?.6:.25);
+  if(bgm&&bgm.src)bgm.src.playbackRate.setTargetAtTime(m==='jp'?1.08:1,t,.3);
+  if(m==='end'&&!endBox)endBox=musicBox();
+}
+// 엔딩 오르골: C–Am–F–G 아르페지오를 부드러운 종소리로 반복(합성)
+function musicBox(){
+  const a=buses();if(!a)return null;const bus=a.createGain();bus.gain.setValueAtTime(0,a.currentTime);bus.gain.linearRampToValueAtTime(.9,a.currentTime+2.5);bus.connect(musicOut);
+  const prog=[[523.25,659.25,783.99,1046.5],[440,523.25,659.25,880],[349.23,440,523.25,698.46],[392,493.88,587.33,783.99]];
+  const pat=[0,1,2,3,2,1,2,1],step=60/84/2;let n=0,next=a.currentTime+.4;
+  const bell=(fq,t,v)=>{[1,2.01,3.98].forEach((h,k)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=fq*h;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v/(k*2.2+1),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+(k?0.5:1.6));o.connect(g).connect(bus);o.start(t);o.stop(t+1.7)})};
+  const id=setInterval(()=>{while(next<a.currentTime+.3){const bar=Math.floor(n/8)%4,ch=prog[bar];
+      bell(ch[pat[n%8]],next,.07);if(n%8===0)bell(ch[0]/2,next,.06);if(n%16===12)bell(ch[3]*1.5,next+step*.5,.035);
+      n++;next+=step}},90);
+  return {stop(){clearInterval(id);bus.gain.setTargetAtTime(0,a.currentTime,.3)}};
+}
+// 하단 버튼은 배경음악(BGM·엔딩 오르골)만 끄고 켬. 효과음·영상 소리는 그대로
+document.addEventListener('lrg-music',e=>{if(musicOut)musicOut.gain.setTargetAtTime(e.detail?0:1,AC.currentTime,.08)});
+loadSounds();
+// 소리 버튼: 스피커 선 아이콘 + 글자 (피그마 수정본)
+const SPK=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${on?'<path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
+const setMuteBtn=()=>{const b=$('#muteBtn');b.innerHTML=SPK(!musicOff)+(musicOff?'음악 끔':'음악');b.setAttribute('aria-label',musicOff?'배경음악 켜기':'배경음악 끄기')};
+setMuteBtn();
+$('#muteBtn').addEventListener('click',e=>{
+  e.stopPropagation();musicOff=!musicOff;
+  setMuteBtn();
+  document.dispatchEvent(new CustomEvent('lrg-music',{detail:musicOff}));
+});
+
+/* ================= 상태 노출 ================= */
+const ST={state:'boot',stage:-1,grades:[],picks:[],draws:0,param:PARAM};
+window.__lrg=ST;
+const setState=s=>{ST.state=s;try{setBgmMode(s)}catch(e){}};
+
+/* ================= UI ================= */
+// 안내 문구·HUD는 바뀔 때마다 톡 튀어나옴
+const hint=t=>{const h=$('#hint');if(h.textContent===t)return;h.textContent=t;
+  if(t)h.animate([{transform:'translateX(-50%) translateY(16px) scale(.8)',opacity:0},{transform:'translateX(-50%) translateY(-4px) scale(1.05)',opacity:1,offset:.6},{transform:'translateX(-50%)',opacity:1}],{duration:380,easing:'ease-out'})};
+const hud=i=>{const h=$('#hud');h.textContent=i<0?'LIFE RANDOM GACHA':`${EL[i].age}세 · ${EL[i].name}`;
+  h.animate([{transform:'scale(.7)',opacity:0},{transform:'scale(1.1)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:420,easing:'ease-out'})};
+
+/* ================= 모션 유틸: 파티클 · 색종이 · 반짝임 · 나이 타이틀 · 메달 비행 ================= */
+const fxLayer=$('#fxLayer');
+// 입체 별 도형: 금색(gold)은 노란 몸통 + 밝은/진한 안쪽 그림자, 그 밖의 색은 currentColor + 흰 하이라이트
+const STAR_D='M30 3.5l7.6 16.2 17.6 2.3-12.9 12.3 3.3 17.5L30 43.3l-15.6 8.5 3.3-17.5L4.8 22l17.6-2.3z';
+const starSVG=(c='gold')=>c==='gold'
+  ?`<svg class="svstar" viewBox="0 0 60 60" aria-hidden="true"><path d="${STAR_D}" fill="#ffba00" stroke="#ffba00" stroke-width="3" stroke-linejoin="round" filter="url(#star3d)"/></svg>`
+  :`<svg class="svstar" viewBox="0 0 60 60" aria-hidden="true"><path d="${STAR_D}" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" filter="url(#star3dw)"/></svg>`;
+(function(){const d=document.createElementNS('http://www.w3.org/2000/svg','svg');d.setAttribute('width',0);d.setAttribute('height',0);d.style.position='absolute';
+  d.innerHTML='<defs><filter id="star3dw" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="1" dy="2"/><feGaussianBlur stdDeviation="2" result="hb"/><feComposite in="SourceAlpha" in2="hb" operator="arithmetic" k2="1" k3="-1" result="hm"/><feFlood flood-color="#fff" flood-opacity=".75"/><feComposite in2="hm" operator="in" result="h"/><feOffset in="SourceAlpha" dx="-1" dy="-2"/><feGaussianBlur stdDeviation="2" result="lb"/><feComposite in="SourceAlpha" in2="lb" operator="arithmetic" k2="1" k3="-1" result="lm"/><feFlood flood-color="#7a4a10" flood-opacity=".28"/><feComposite in2="lm" operator="in" result="l"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="h"/><feMergeNode in="l"/></feMerge></filter></defs>';
+  document.body.appendChild(d)})();
+function particle(html,style){const p=document.createElement('span');p.className='pt';p.innerHTML=html;Object.assign(p.style,style||{});fxLayer.appendChild(p);return p}
+const dropAfter=(a,p)=>a.finished.then(()=>p.remove()).catch(()=>p.remove());
+// 한 점에서 사방으로 튀는 파티클
+function burst(x,y,{n=14,chars=['●'],colors=['#fff'],size=[10,22],dist=[60,150],up=0,dur=900,spin=true}={}){
+  for(let k=0;k<n;k++){
+    const ch=chars[k%chars.length],col=colors[k%colors.length];
+    const p=particle(ch==='★'?starSVG(col==='var(--gold-2)'?'gold':'c'):ch,{fontSize:rand(...size)+'px',color:col});
+    const a=rand(0,Math.PI*2),d=rand(...dist),dx=Math.cos(a)*d,dy=Math.sin(a)*d-up,r=spin?rand(-220,220):0;
+    dropAfter(p.animate([
+      {transform:`translate(${x}px,${y}px) translate(-50%,-50%) scale(.2)`,opacity:1},
+      {transform:`translate(${x+dx*.8}px,${y+dy*.8}px) translate(-50%,-50%) scale(1) rotate(${r*.7}deg)`,opacity:1,offset:.6},
+      {transform:`translate(${x+dx}px,${y+dy+40}px) translate(-50%,-50%) scale(.5) rotate(${r}deg)`,opacity:0}],
+      {duration:(dur+rand(-150,150))/sp(),easing:'cubic-bezier(.2,.7,.3,1)'}),p);
+  }
+}
+// 위에서 쏟아지는 색종이
+function confetti(n=60){
+  const cols=['var(--c-pink)','var(--c-mint)','var(--c-butter)','var(--c-lavender)','var(--c-peach)','var(--gold-2)'];
+  for(let k=0;k<n;k++){
+    const w=rand(8,14),p=particle('',{width:w+'px',height:(w*.5)+'px',background:cols[k%cols.length],borderRadius:'2px'});
+    const x=rand(0,1280),dx=rand(-140,140),r=rand(-720,720);
+    dropAfter(p.animate([{transform:`translate(${x}px,-30px) rotate(0deg)`},{transform:`translate(${x+dx}px,760px) rotate(${r}deg)`}],
+      {duration:rand(1800,2900)/sp(),delay:rand(0,600)/sp(),easing:'cubic-bezier(.3,.2,.6,1)',fill:'backwards'}),p);
+  }
+}
+// 반짝 하고 사라지는 별
+function twinkle(x,y,size=18){
+  const p=particle('✦',{fontSize:size+'px',color:'#fff',textShadow:'0 0 10px var(--glow)'});
+  dropAfter(p.animate([{transform:`translate(${x}px,${y}px) translate(-50%,-50%) scale(0) rotate(0deg)`,opacity:0},
+    {transform:`translate(${x}px,${y}px) translate(-50%,-50%) scale(1.2) rotate(90deg)`,opacity:1,offset:.5},
+    {transform:`translate(${x}px,${y}px) translate(-50%,-50%) scale(0) rotate(180deg)`,opacity:0}],{duration:900}),p);
+}
+// 입력을 기다리는 동안 머신 별 주변이 반짝반짝
+function startAmbient(){
+  setInterval(()=>{
+    if(document.hidden)return;
+    if(['await-draw','await-pick','await-open','await-lever'].includes(ST.state)&&mVis>0)twinkle(rand(560,720),rand(30,150),rand(12,22));
+  },650);
+}
+// 단계 시작: 큰 나이 글자가 휙 들어왔다 나감
+async function ageTitle(i,label){
+  const c=$('#ageCard');c.querySelector('.n').textContent=`${EL[i].age}세`;c.querySelector('.e').textContent=label||EL[i].name;
+  if(!label)setState('title');sfx('whoosh');
+  await anim(c,[{opacity:0,transform:'translateX(-200px) skewX(18deg) scale(.8)'},{opacity:1,transform:'translateX(14px) skewX(-6deg) scale(1.06)',offset:.6},{opacity:1,transform:'none'}],{d:420,e:'ease-out',fill:'forwards'});
+  sfx('pop');burst(640,290,{n:12,chars:['★','●','✦'],colors:['var(--c-butter)','var(--c-pink)','var(--c-mint)','#fff'],dist:[110,230]});
+  await sleep(700);
+  await anim(c,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(220px) skewX(-18deg) scale(.85)'}],{d:300,e:'ease-in',fill:'forwards'});
+}
+// 메달이 장면에서 우측 상단 칸으로 빙글 날아가 꽂힘
+async function flyMedal(i,g,[fx,fy]){
+  const slot=$(`#badges .medal[data-i="${i}"]`);if(!slot)return setMedal(i,g);
+  const s=stage.getBoundingClientRect(),r=slot.getBoundingClientRect();
+  const tx=(r.left-s.left)/K+23,ty=(r.top-s.top)/K+21;
+  const m=particle(`<div class="disc">${MEDAL[g]}</div>`,{zIndex:49});m.className=`pt medal ${MEDAL[g]}`;
+  sfx('select');
+  await anim(m,[{transform:`translate(${fx-23}px,${fy-21}px) scale(.4)`,opacity:0},{transform:`translate(${fx-23}px,${fy-60}px) scale(2.4)`,opacity:1,offset:.3},
+    {transform:`translate(${(fx+tx)/2-23}px,${Math.min(fy,ty)-60}px) scale(1.6) rotate(220deg)`,opacity:1,offset:.68},{transform:`translate(${tx-23}px,${ty-21}px) scale(1) rotate(360deg)`,opacity:1}],{d:1100,e:'ease-in-out'});
+  m.remove();setMedal(i,g);
+  burst(tx,ty,{n:10,chars:['★'],colors:['var(--gold-2)','#fff'],size:[8,16],dist:[26,70],dur:700});
+}
+async function toast(t,ms=1200){const el=$('#toast');el.textContent=t;
+  await anim(el,[{opacity:0,transform:'translate(-50%,-40%)'},{opacity:1,transform:'translate(-50%,-50%)'}],{d:250,fill:'forwards'});
+  await sleep(ms);await anim(el,[{opacity:1},{opacity:0}],{d:250,fill:'forwards'});}
+
+/* ================= 배경 (파일명 기준 로드, 없으면 그라데이션 유지) ================= */
+const bgEl=$('#bg');
+function setBg(i,g){
+  const src=ASSET.bg(i,g);const img=new Image();
+  img.onload=()=>{bgEl.style.backgroundImage=`url("${src}")`;bgEl.classList.add('on')};
+  img.onerror=()=>{bgEl.classList.remove('on')};
+  img.src=src;
+  applyLighting(`bg_${i}_${g}`);
+  trailGrade=g;
+}
+// 첫 장면 전(0세 머신)에는 파스텔 하늘 배경. 없으면 그라데이션 유지
+(function setStartBg(){const img=new Image();img.onload=()=>{bgEl.style.backgroundImage=`url("${ASSET.startBg}")`;bgEl.classList.add("on")};img.src=ASSET.startBg})();
+
+/* ================= 머신: 캡슐 더미 ================= */
+const machine=$('#machine'),pile=$('#pile');
+// 돔을 약 80% 채우는 촘촘한 더미: 뒷줄(작고 어둡게) → 앞줄(위 줄부터 그려 아래 줄이 앞에 오게)
+function buildPile(){
+  pile.innerHTML='';
+  const W=pile.clientWidth,H=pile.clientHeight;if(!W||!H)return;
+  const d=W*.19, step=d*.94, rowH=d*.76, imgW=d/.475;
+  const col=()=>GRADES[Math.floor(Math.random()*3)];
+  const place=(x,y,back)=>{
+    const im=document.createElement('img');im.draggable=false;im.src=ASSET.capsule(col());
+    const w=imgW*(back?.9:1);im.style.width=w+'px';im.style.left=(x-w/2)+'px';im.style.top=(y-w*.485)+'px';im.style.rotate=rand(0,360)+'deg';
+    if(back)im.className='back';pile.appendChild(im);
+  };
+  const ROWS=4;
+  const row=(r,back)=>{
+    const y=H-d*.5-r*rowH-(back?rowH*.45:0)+rand(-2,2);
+    let x=d*.42+((r+(back?1:0))%2?step/2:0);
+    for(;x<W-d*.3;x+=step){
+      if(r===ROWS-1&&Math.random()<.35)continue;                     // 맨 윗줄은 듬성듬성해서 봉긋한 윗면
+      if(r===ROWS-1&&(x<d*.8||x>W-d*.8))continue;
+      place(x+rand(-3,3),y+rand(-3,2),back);
+    }
+  };
+  for(let r=ROWS-1;r>=0;r--)row(r,true);
+  for(let r=ROWS-1;r>=0;r--)row(r,false);
+}
+function shakePile(s=1){[...pile.children].forEach(c=>anim(c,[{translate:'0 0'},{translate:`${rand(-4,4)*s}px ${rand(-8,-2)*s}px`},{translate:'0 0'}],{d:200+rand(0,140)}))}
+
+/* ================= 계량기: 나이에 따라 바늘이 왼쪽 → 오른쪽 ================= */
+const needle=$('#needle'),ageTag=$('#ageTag');
+const GAUGE_REST=-88, GAUGE_ANG=[-75,-45,-15,15,45,75];   // 0,10,18,28,45,65세
+function setGauge(i,instant){
+  const a=i<0?GAUGE_REST:GAUGE_ANG[i];
+  ageTag.innerHTML=i<0?'':`<b>${EL[i].age}</b>세`;
+  const from=parseFloat(needle.style.rotate)||GAUGE_REST;needle.style.rotate=a+'deg';
+  if(instant)return;
+  sfx('needle');
+  needle.animate([{rotate:from+'deg'},{rotate:(a+9)+'deg',offset:.55},{rotate:(a-4)+'deg',offset:.8},{rotate:a+'deg'}],{duration:900/sp(),easing:'ease-out'});
+  ageTag.animate([{scale:1},{scale:1.35},{scale:1}],{duration:420/sp(),easing:'ease-out'});
+}
+
+/* ================= 손잡이: 드래그 330° 이상 또는 클릭 시 자동 ================= */
+const knob=$('#knob'),knobHit=$('#knobHit'),kRing=$('#kRing'),kArc=kRing.querySelector('circle');
+const KNOB_GOAL=330;
+let drawResolve=null,kDown=false,kRot=0,kAcc=0,kTick=0,kLast=0,kMoved=false;
+function kCenter(){const r=knobHit.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
+function kAng(e){const [cx,cy]=kCenter();return Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI}
+function setRing(v){kArc.setAttribute('stroke-dasharray',`${clamp(v,0,360)} 360`)}
+function fireDraw(manual){if(!drawResolve)return;const r=drawResolve;drawResolve=null;kRing.classList.remove('on');r(manual)}
+
+knobHit.addEventListener('pointerdown',e=>{
+  if(ST.state!=='await-draw')return;ac();
+  kDown=true;kMoved=false;kAcc=0;kTick=0;kLast=kAng(e);
+  try{knobHit.setPointerCapture(e.pointerId)}catch(_){}
+  knob.getAnimations().forEach(a=>a.cancel());
+  machine.classList.remove('hint');e.preventDefault();e.stopPropagation();
+});
+knobHit.addEventListener('pointermove',e=>{
+  if(!kDown)return;const a=kAng(e);let d=a-kLast;kLast=a;
+  if(d>180)d-=360;if(d<-180)d+=360;
+  if(Math.abs(d)>60)return;   // 중심 근처에서 튀는 값 무시
+  kRot+=d;kAcc+=Math.abs(d);if(kAcc>8){kMoved=true;kRing.classList.add('on')}
+  knob.style.rotate=kRot+'deg';setRing(kAcc/KNOB_GOAL*360);
+  while(kAcc-kTick>=30){kTick+=30;sfx('knob');shakePile(.5)}
+  if(kAcc>=KNOB_GOAL){kDown=false;fireDraw(true)}
+});
+function kRelease(e){
+  if(!kDown)return;kDown=false;
+  if(!kMoved){fireDraw(false);return}           // 드래그 없는 클릭 → 자동 돌림
+  if(ST.state==='await-draw'){                   // 330° 미만에서 놓음 → 원위치
+    const from=kRot;kRot=0;kRing.classList.remove('on');setRing(0);
+    knob.animate([{rotate:from+'deg'},{rotate:'0deg'}],{duration:320/sp(),easing:'ease-out'}).finished.then(()=>{knob.style.rotate=''}).catch(()=>{});
+  }
+}
+knobHit.addEventListener('pointerup',kRelease);
+knobHit.addEventListener('pointercancel',kRelease);
+// 머신 몸체 클릭도 자동 돌림으로 처리
+machine.addEventListener('click',()=>{if(ST.state==='await-draw'&&!kMoved)fireDraw(false)});
+
+function waitDraw(){
+  setState('await-draw');kRot=0;knob.style.rotate='';setRing(0);
+  hint('');
+  const idle=setTimeout(()=>{if(ST.state==='await-draw')machine.classList.add('hint')},5000/sp());
+  return new Promise(r=>{drawResolve=m=>{clearTimeout(idle);machine.classList.remove('hint');r(m)}});
+}
+/* ---------- 클릭 시: 손잡이가 저절로 한 바퀴 돎(살짝 뒤로 감았다가 휙) ---------- */
+async function autoSpin(){
+  const from=kRot;
+  const p=anim(knob,[{rotate:from+'deg'},{rotate:(from-25)+'deg',offset:.15},{rotate:(from+380)+'deg',offset:.85},{rotate:(from+360)+'deg'}],{d:1100,e:'ease-in-out',fill:'forwards'});
+  [180,330,480,630,780,900].forEach(t=>setTimeout(()=>{sfx('knob');shakePile(.7)},t/sp()));
+  await p;knob.getAnimations().forEach(a=>a.cancel());
+}
+// 손잡이를 다 돌리면 안의 캡슐들과 함께 머신 전체가 흔들림
+async function shakeMachine(){
+  sfx('rattle');
+  const p=anim(machine,[{rotate:'0deg'},{rotate:'-1.8deg'},{rotate:'1.8deg'},{rotate:'-1.3deg'},{rotate:'1.3deg'},{rotate:'-.6deg'},{rotate:'0deg'}],{d:850,e:'ease-in-out'});
+  for(let t=0;t<6;t++)setTimeout(()=>shakePile(1.8),t*140/sp());
+  await p;
+}
+async function turnKnob(manual){
+  setState('turning');hint('');
+  if(!manual)await autoSpin();
+  knob.style.rotate='';kRot=0;setRing(0);
+  await shakeMachine();
+  sfx('clunk');
+  await anim(machine,[{translate:'0 0'},{translate:'0 4px'},{translate:'0 -2px'},{translate:'0 0'}],{d:240});
+  sfx('roll');
+  ST.draws++;
+}
+
+/* ================= 캡슐 3개 등장 · 선택 ================= */
+const capLayer=$('#capLayer'),dim=$('#dim');
+const CAP_BALL=150, CAP_POS=[[420,470],[640,470],[860,470]], CAP_CENTER=[640,320], CAP_ZOOM=1.5;
+const tf=(x,y,s=1,r=0)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s}) rotate(${r}deg)`;
+// 애니메이션 후 최종 transform을 인라인 스타일로 고정
+async function moveTo(el,kf,o){await anim(el,kf,{...o,fill:'forwards'});const last=kf[kf.length-1];
+  for(const k in last)if(k!=='offset')el.style[k]=last[k];el.getAnimations().forEach(a=>a.cancel())}
+function chutePoint(){
+  const cs=getComputedStyle(machine),m=machine.getBoundingClientRect(),s=stage.getBoundingClientRect();
+  return [(m.left-s.left)/K+m.width/K*parseFloat(cs.getPropertyValue('--chute-x'))/100,
+          (m.top-s.top)/K+m.height/K*parseFloat(cs.getPropertyValue('--chute-y'))/100];
+}
+// 처음엔 3개 모두 같은 회색 "미스터리" 캡슐 → 고른 뒤에 등급 색이 드러남
+function makeCap(){
+  const c=document.createElement('div');c.className='cap mystery';
+  c.style.width=c.style.height=CAP_BALL+'px';c.style.setProperty('--ball',CAP_BALL+'px');
+  c.innerHTML=`<div class="cin"><div class="leak"></div><img class="c-full" draggable="false" src="${ASSET.capsule('mid')}"><img class="c-top" draggable="false"><img class="c-bot" draggable="false"><div class="q">?</div></div>`;
+  return c;
+}
+async function dispense(){
+  setState('dispense');
+  await anim(dim,[{opacity:0},{opacity:1}],{d:300,fill:'forwards'});
+  const [cx,cy]=chutePoint();
+  const caps=[0,1,2].map(()=>{const c=makeCap();c.style.transform=tf(cx,cy,.2);c.style.opacity=0;capLayer.appendChild(c);return c});
+  await Promise.all(caps.map(async(c,k)=>{
+    await sleep(k*200);sfx('drop');c.style.opacity=1;
+    const [tx,ty]=CAP_POS[k];
+    await moveTo(c,[{transform:tf(cx,cy,.2,0)},{transform:tf((cx+tx)/2,Math.min(cy,ty)-150,.85,200),offset:.55},{transform:tf(tx,ty,1,360)}],{d:720,e:'cubic-bezier(.3,.6,.4,1)'});
+    sfx('bounce');
+    // 착지: 찌그러졌다 늘어나며 통통 + 먼지 퐁
+    anim(c.querySelector('.cin'),[{transform:'scale(1.28,.72)'},{transform:'scale(.9,1.12)',offset:.45},{transform:'scale(1.04,.97)',offset:.75},{transform:'none'}],{d:380,e:'ease-out'});
+    burst(tx,ty+CAP_BALL/2-8,{n:7,chars:['●'],colors:['rgba(255,250,246,.95)'],size:[6,12],dist:[24,60],up:12,dur:520,spin:false});
+    await moveTo(c,[{transform:tf(tx,ty,1)},{transform:tf(tx,ty-24,1),easing:'ease-out'},{transform:tf(tx,ty,1)}],{d:320,e:'ease-in'});
+  }));
+  return caps;
+}
+function waitPick(caps){
+  setState('await-pick');hint('');
+  return new Promise(res=>{caps.forEach((c,k)=>{
+    c.classList.add('pickable');c.style.setProperty('--bd',(k*.25)+'s');
+    c.addEventListener('click',()=>{if(ST.state!=='await-pick')return;caps.forEach(x=>x.classList.remove('pickable'));hint('');res(k)},{once:true});
+  })});
+}
+async function revealPick(caps,k,g){
+  setState('reveal');sfx('select');
+  const c=caps[k];
+  // 고르지 않은 캡슐은 빙글 돌며 바깥으로 퐁 튀어 사라짐
+  caps.forEach((x,j)=>{if(j!==k){const [tx,ty]=CAP_POS[j],out=j<k?-1:1;
+    moveTo(x,[{transform:tf(tx,ty,1,0),opacity:1},{transform:tf(tx+out*30,ty-40,1.1,out*40),opacity:1,offset:.35},{transform:tf(tx+out*120,ty+60,.4,out*200),opacity:0}],{d:520,e:'ease-in'})}});
+  burst(CAP_POS[k][0],CAP_POS[k][1],{n:8,chars:['✦'],colors:['#fff','var(--c-butter)'],size:[10,18],dist:[50,100],dur:600});
+  const [tx,ty]=CAP_POS[k];
+  await moveTo(c,[{transform:tf(tx,ty,1)},{transform:tf(CAP_CENTER[0],CAP_CENTER[1],CAP_ZOOM)}],{d:560,e:'cubic-bezier(.3,.7,.3,1)'});
+  // 등급 색 공개: 위·아래 반쪽(실제 색)을 회색 캡슐 위로 크로스페이드
+  const top=c.querySelector('.c-top'),bot=c.querySelector('.c-bot'),full=c.querySelector('.c-full');
+  top.src=bot.src=ASSET.capsule(g);
+  c.classList.add('revealed');
+  // 등급 색으로 팡! (상은 별까지 크게)
+  {const [cx0,cy0]=CAP_CENTER;
+   if(g==='high')burst(cx0,cy0,{n:24,chars:['★','✦','●'],colors:['var(--gold-2)','var(--cap-high)','#fff'],size:[12,26],dist:[120,250]});
+   else if(g==='mid')burst(cx0,cy0,{n:16,chars:['✦','●'],colors:['var(--cap-mid)','#fff'],dist:[100,190]});
+   else burst(cx0,cy0,{n:10,chars:['●'],colors:['var(--cap-low)','#fff'],size:[8,15],dist:[70,130]});}
+  await Promise.all([anim(top,[{opacity:0},{opacity:1}],{d:300,fill:'forwards'}),anim(bot,[{opacity:0},{opacity:1}],{d:300,fill:'forwards'}),
+    anim(c.querySelector('.cin'),[{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{d:420,e:'ease-out'})]);
+  full.style.opacity=0;
+  [top,bot].forEach(el=>{el.style.opacity=1;el.getAnimations().forEach(a=>a.cancel())});
+  await sleep(250);
+}
+
+/* ================= 캡슐을 한 번 클릭 → 60° 기울며 열림 ================= */
+const OPEN_TILT=60;
+const LID_CRACK=5;               // 열리기 직전 뚜껑이 살짝 벌어지는 정도(이미지 높이 %)
+const SEAM=51.9;                 // 공 상자 기준 이음매 위치(%)
+// 고른 캡슐은 닫힌 채로 기다림(살랑살랑) → 한 번 클릭하면 60° 기울면서 그대로 끝까지 열림(중간 단계 없음)
+async function waitOpen(c){
+  const [x,y]=CAP_CENTER;
+  const top=c.querySelector('.c-top'),leak=c.querySelector('.leak');
+  setState('await-open');hint('');c.classList.add('openable');
+  // 누르는 순간 바로 열림(pointerdown)
+  await new Promise(res=>{const h=()=>{if(ST.state!=='await-open')return;c.removeEventListener('pointerdown',h);res()};c.addEventListener('pointerdown',h)});
+  c.classList.remove('openable');hint('');
+  setState('tilt');sfx('crack1');
+  // 기울어지는 끝에서 빛이 번쩍 새고, 쉬지 않고 openCapsule로 이어져 뚜껑이 튀어 오름
+  const tilt=moveTo(c,[{transform:tf(x,y,CAP_ZOOM*1.04,0)},{transform:tf(x,y,CAP_ZOOM,OPEN_TILT+8),offset:.75},{transform:tf(x,y,CAP_ZOOM,OPEN_TILT)}],{d:260,e:'ease-out'});
+  await sleep(150);
+  const gapBall=LID_CRACK*2.105;   // 이미지 % → 공 상자 %
+  top.style.transform=`translate(0,-${LID_CRACK}%)`;
+  leak.style.opacity=1;leak.style.height=gapBall+'%';leak.style.top=(SEAM-gapBall/2)+'%';
+  await tilt;
+}
+
+/* ================= 개봉 연출: 오브젝트 노출 → 화이트아웃 ================= */
+const rObj=$('#rObj'),rGlow=$('#rGlow'),rCap=$('#rCap'),whiteEl=$('#white');
+function loadImg(src){return new Promise(r=>{const im=new Image();im.onload=()=>r(true);im.onerror=()=>r(false);im.src=src})}
+async function openCapsule(c,i,g){
+  setState('open');
+  const src=ASSET.object(i,g);const ok=await loadImg(src);
+  rObj.src=ok?src:'';rObj.style.visibility=ok?'visible':'hidden';
+  rCap.textContent=`${EL[i].age}세 · ${EL[i].name}`;
+  const top=c.querySelector('.c-top'),bot=c.querySelector('.c-bot'),leak=c.querySelector('.leak');
+  sfx('open');
+  const [x,y]=CAP_CENTER;
+  burst(x,y-20,{n:18,chars:['✦','★'],colors:['#fff','var(--c-butter)','var(--glow)'],size:[12,24],dist:[90,200],up:40,dur:1000});
+  // 뚜껑은 (벌어진 상태에서) 위로 튀어 오르며 젖혀지고, 아랫부분은 살짝 내려가며 사라짐 → 안에서 물건이 떠오름
+  const g0=LID_CRACK;top.style.transition='none';
+  anim(leak,[{opacity:1},{opacity:0}],{d:300,fill:'forwards'});
+  anim(top,[{transform:`translate(0,-${g0}%) rotate(0)`,opacity:1,easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'translate(-8%,-34%) rotate(-30deg)',opacity:1,offset:.55,easing:'ease-in'},{transform:'translate(-12%,-50%) rotate(-42deg)',opacity:0}],{d:650,e:'linear',fill:'forwards'});
+  anim(bot,[{transform:'translate(0,0)',opacity:1},{transform:'translate(0,6%)',opacity:1,offset:.4},{transform:'translate(0,22%)',opacity:0}],{d:500,e:'ease-in',delay:180,fill:'forwards'});
+  anim(rGlow,[{opacity:0,scale:.4},{opacity:1,scale:1}],{d:450,e:'ease-out',delay:80,fill:'forwards'});
+  // 처음엔 캡슐 아랫 반쪽 안에 작게 있다가 → 위로 솟으며 커짐
+  // 전체는 linear, 구간별 easing (전체 easing을 쓰면 구간 비율이 무너짐)
+  await moveTo(rObj,[{opacity:0,transform:`translate(0,${y-320+40}px) scale(.12)`,easing:'ease-out'},{opacity:1,transform:`translate(0,${y-320+12}px) scale(.3)`,offset:.3,easing:'cubic-bezier(.3,.7,.35,1)'},{opacity:1,transform:'translate(0,-16px) scale(1.06)',offset:.8,easing:'ease-in-out'},{opacity:1,transform:'translate(0,0) scale(1)'}],{d:780,e:'linear'});
+  c.remove();
+  await anim(rCap,[{opacity:0,translate:'-50% 10px'},{opacity:1,translate:'-50% 0'}],{d:220,fill:'forwards'});
+  await sleep(850);
+}
+async function whiteout(){
+  setState('whiteout');sfx('wipeIn');
+  await anim(whiteEl,[{opacity:0},{opacity:1}],{d:450,e:'ease-in',fill:'forwards'});
+}
+async function unwhite(){await anim(whiteEl,[{opacity:1},{opacity:0}],{d:600,e:'ease-out',fill:'forwards'})}
+
+/* ================= 스토리 영상: 화이트아웃 → 전체 화면 재생 → 끝나면 다시 흰 화면 ================= */
+// 파일이 없거나 4초 안에 재생 준비가 안 되면 건너뜀(멈추지 않음). 소리는 음소거 버튼을 따름.
+const vidWrap=$('#vidWrap'),story=$('#story'),skipBtn=$('#skipBtn');
+const VIDEO_TIMEOUT=4000;
+const VIDEO_WHITE_LEAD=500;   // 영상 끝나기 몇 ms 전부터 화이트아웃할지
+let storyKey='';
+// 캡슐을 고른 시점에 미리 불러와 두면 화이트아웃 뒤 바로 재생됨
+function preloadStory(i,g){
+  if(PARAM.novideo)return;
+  storyKey=`${i}_${g}`;story.src=ASSET.video(i,g);story.load();
+}
+function storyReady(){
+  return new Promise(res=>{
+    if(story.readyState>=3)return res(true);                 // HAVE_FUTURE_DATA
+    const done=ok=>{clearTimeout(t);story.removeEventListener('canplay',okH);story.removeEventListener('error',errH);res(ok)};
+    const okH=()=>done(true),errH=()=>done(false);
+    const t=setTimeout(()=>done(false),VIDEO_TIMEOUT);        // 실제 시간 기준(배속과 무관)
+    story.addEventListener('canplay',okH);story.addEventListener('error',errH);
+  });
+}
+async function playStory(i,g){
+  if(PARAM.novideo)return false;
+  if(storyKey!==`${i}_${g}`)preloadStory(i,g);
+  setState('video');
+  if(!(await storyReady())){ST.videoSkipped='no-file-or-timeout';return false}
+  story.muted=muted;story.currentTime=0;story.playbackRate=clamp(PARAM.fast,.25,4);   // 영상은 단계 배속과 무관
+  ST.videoSkipped=null;vidWrap.classList.add('on');
+  // 끝나거나, 건너뛰기를 누르거나, (안전장치) 길이+2초가 지나면 종료 — 재생 전에 먼저 걸어 둠
+  let finish;const finished=new Promise(res=>finish=res);
+  const end=()=>{story.removeEventListener('ended',end);skipBtn.removeEventListener('click',skip);clearTimeout(guard);finish()};
+  const skip=e=>{e.stopPropagation();ST.videoSkipped='skip';end()};
+  let guard=0;story.addEventListener('ended',end);skipBtn.addEventListener('click',skip);
+  try{await story.play()}catch(e){
+    try{story.muted=true;await story.play()}catch(e2){end();vidWrap.classList.remove('on');ST.videoSkipped='play-blocked';return false}
+  }
+  guard=setTimeout(end,((story.duration||8)/story.playbackRate+2)*1000);
+  anim(vidWrap,[{opacity:0},{opacity:1}],{d:350,fill:'forwards'});
+  // 영상이 끝나기 0.5초 전부터 화이트아웃(영상이 사라지며 아래 흰 화면이 드러남) → 끝나는 순간 바로 다음 화면
+  const remain=()=>((story.duration||5)-story.currentTime)/story.playbackRate*1000;   // 남은 실제 시간(ms)
+  let fadeP=null;
+  const startFade=d=>{if(fadeP)return fadeP;
+    const from=getComputedStyle(vidWrap).opacity;vidWrap.getAnimations().forEach(a=>a.cancel());   // 취소 전에 현재 값을 읽어야 함
+    fadeP=vidWrap.animate([{opacity:from},{opacity:0}],{duration:Math.max(0,d),easing:'linear',fill:'forwards'}).finished.catch(()=>{});return fadeP};
+  const fadeTimer=setTimeout(()=>startFade(Math.min(VIDEO_WHITE_LEAD,remain())),Math.max(0,remain()-VIDEO_WHITE_LEAD));
+  await finished;clearTimeout(fadeTimer);
+  await startFade(ST.videoSkipped==='skip'?250:Math.min(VIDEO_WHITE_LEAD,remain()));   // 건너뛰기는 짧게 페이드
+  story.pause();vidWrap.classList.remove('on');vidWrap.getAnimations().forEach(a=>a.cancel());
+  return true;
+}
+
+/* ================= 조명 · 접지 그림자 · 바닥 반사 ================= */
+// 값은 data/lighting.json 에서만 읽음 (키: bg_{n}_{등급}, 배경이 없을 땐 default)
+let LIGHTING={};
+const LIGHT_BASE={lightX:0,shadowStrength:.4,shadowTint:'#5a4a52',reflect:false,brightness:1,saturate:1,tint:'transparent',bgScale:1};
+const lightingReady=fetch('data/lighting.json').then(r=>r.json()).then(j=>{LIGHTING=j}).catch(()=>{});
+const lightFor=key=>Object.assign({},LIGHT_BASE,LIGHTING.default||{},LIGHTING[key]||{});
+const pct=(el,name)=>parseFloat(getComputedStyle(el).getPropertyValue(name))/100;
+// shadowStrength 0.3~0.5 → 지정 범위 안에서 보간
+const byStrength=(s,a,b)=>clamp(a+(s-.3)/.2*(b-a),Math.min(a,b),Math.max(a,b));
+const mGround={c:$('#mShC'),s:$('#mShS'),r:$('#mRefl')}, oGround={c:$('#oShC'),s:$('#oShS'),r:$('#oRefl')};
+// 접지 그림자 2겹: 밀착(0.95배, 높이 5%) + 번진(1.4배, 높이 16%), 광원 반대쪽으로 폭의 5% 이동
+function placeShadows(gr,cx,baseY,footW,L,vis){
+  const s=L.shadowStrength,dx=-L.lightX*.05*footW;
+  // above: 그림자 높이 중 바닥선 위로 올라가는 비율(나머지는 바닥면 앞쪽으로 깔림 → 요소에 가려지지 않음)
+  const set=(el,w,h,op,blur,above)=>{Object.assign(el.style,{width:w+'px',height:h+'px',left:(cx+dx-w/2)+'px',top:(baseY-h*above)+'px',filter:`blur(${blur}px)`});
+    el.dataset.op=op;el.style.opacity=op*vis};
+  set(gr.c,footW*.95,footW*.95*.05,byStrength(s,.5,.6),byStrength(s,4,6),.2);
+  set(gr.s,footW*1.4,footW*1.4*.16,byStrength(s,.2,.25),byStrength(s,12,16),.35);
+}
+// 바닥 반사: 같은 이미지를 바닥선 기준으로 뒤집고 아래로 갈수록 사라지게
+function placeReflection(r,src,box,baseFrac,L,vis,filter){
+  r.src=src;Object.assign(r.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px',transformOrigin:`50% ${baseFrac*100}%`,filter:filter||''});
+  const m=`linear-gradient(to bottom, transparent ${Math.max(0,baseFrac*100-38)}%, #000 ${baseFrac*100}%, transparent ${baseFrac*100+.2}%)`;
+  r.style.webkitMaskImage=r.style.maskImage=m;
+  r.dataset.op=L.reflect?.12:0;r.style.opacity=r.dataset.op*vis;
+}
+const lightFilter=L=>`brightness(${L.brightness}) saturate(${L.saturate})`;
+let mVis=1;
+function machineBox(){const w=machine.offsetWidth,h=machine.offsetHeight;return {x:machine.offsetLeft-w/2,y:machine.offsetTop,w,h}}  // translateX(-50%) 보정
+function applyLighting(key){
+  const L=lightFor(key);ST.light={key,...L};
+  stage.style.setProperty('--shadow-tint',L.shadowTint);stage.style.setProperty('--tint',L.tint);
+  bgEl.style.transform=`scale(${L.bgScale||1})`;
+  // 머신은 어떤 배경에서도 원래 색 그대로(밝기 필터·틴트 없음). 접지 그림자·반사만 배경에 맞춤
+  machine.style.filter='';
+  const b=machineBox(),by=pct(machine,'--base-y'),bl=b.x+b.w*pct(machine,'--base-l'),br=b.x+b.w*pct(machine,'--base-r');
+  placeShadows(mGround,(bl+br)/2,b.y+b.h*by,br-bl,L,mVis);
+  placeReflection(mGround.r,ASSET.machine,b,by,L,mVis,'');
+  if(CHAR.info)placeChar(CHAR.x);   // 캐릭터도 같은 조명
+}
+// 머신과 그림자·반사를 함께 보이기/숨기기 (영상 전후 페이드)
+const machineParts=()=>[[machine,1],[mGround.c,+mGround.c.dataset.op||0],[mGround.s,+mGround.s.dataset.op||0],[mGround.r,+mGround.r.dataset.op||0]];
+function setMachineVis(v){mVis=v;machineParts().forEach(([el,op])=>{el.getAnimations().forEach(a=>a.cancel());el.style.opacity=op*v})}
+async function fadeMachine(to,d=500){
+  const from=mVis,parts=machineParts();mVis=to;
+  await Promise.all(parts.map(([el,op])=>anim(el,[{opacity:op*from},{opacity:op*to}],{d,fill:'forwards'})));
+  parts.forEach(([el,op])=>{el.getAnimations().forEach(a=>a.cancel());el.style.opacity=op*to});
+}
+
+/* ================= 캐릭터 · 말풍선 · 등급 메달 ================= */
+const charEl=$('#char'),cImg=$('#cImg'),bubble=$('#bubble'),cGround={c:$('#cShC'),s:$('#cShS'),r:$('#cRefl')};
+// CHAR_H: 시트 한 컷 전체 높이를 화면에서 몇 px로 보일지(어른 약 320px = v1 230px의 약 1.4배). 나이별 키 차이는 컷 안에 그대로 있음
+const CHAR_H=330, CHAR_PAD=8, CHAR_FLOOR=668, CHAR_X_SCENE=440, CHAR_X_PLAY=250;
+const CHAR={sex:'m',x:CHAR_X_PLAY,vis:0,info:null,src:''};
+let LINES={};
+const linesReady=fetch('data/lines.json').then(r=>r.json()).then(j=>{LINES=j}).catch(()=>{});
+// 컷마다 실제 그림 영역(머리 위치, 발 폭)을 한 번만 계산해 둠
+const cutCache={};
+function cutInfo(src){
+  return cutCache[src]||(cutCache[src]=new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+      const x=c.getContext('2d');x.drawImage(im,0,0);let top=c.height,l=c.width,r=0;
+      try{const d=x.getImageData(0,0,c.width,c.height).data;
+        for(let y=0;y<c.height;y++)for(let X=0;X<c.width;X++)if(d[(y*c.width+X)*4+3]>40){if(y<top)top=y;if(X<l)l=X;if(X>r)r=X}
+      }catch(e){top=0;l=0;r=c.width}
+      res({ok:true,w:c.width,h:c.height,top,l,r});
+    };
+    im.onerror=()=>res({ok:false});im.src=src;
+  }));
+}
+function charLayout(x){
+  const n=CHAR.info,s=CHAR_H/n.h,w=n.w*s;
+  return {box:{x:x-w/2,y:CHAR_FLOOR+CHAR_PAD*s-CHAR_H,w,h:CHAR_H},head:CHAR_FLOOR+CHAR_PAD*s-CHAR_H+n.top*s,footW:(n.r-n.l)*s*.7,baseFrac:(n.h-CHAR_PAD)/n.h};
+}
+function placeChar(x){
+  CHAR.x=x;const L=ST.light||lightFor('default'),o=charLayout(x),b=o.box;
+  Object.assign(charEl.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
+  // 캐릭터는 어두운(하 등급) 배경에서도 흐리거나 비쳐 보이지 않게: 어둡게 하는 필터·틴트는 빼고 밝히는 쪽만 씀
+  const cf=`brightness(${Math.max(1,L.brightness)}) saturate(${Math.max(1,L.saturate)})`;
+  cImg.style.filter=cf;
+  const t=$('#cTint');t.style.webkitMaskImage=t.style.maskImage=`url("${CHAR.src}")`;t.style.display=L.brightness<1?'none':'';
+  placeShadows(cGround,x,CHAR_FLOOR,o.footW,L,CHAR.vis);
+  placeReflection(cGround.r,CHAR.src,b,o.baseFrac,L,CHAR.vis,cf);
+}
+const charParts=()=>[[charEl,1],[cGround.c,+cGround.c.dataset.op||0],[cGround.s,+cGround.s.dataset.op||0],[cGround.r,+cGround.r.dataset.op||0]];
+function setCharVis(v){CHAR.vis=v;charParts().forEach(([el,op])=>{el.getAnimations().forEach(a=>a.cancel());el.style.opacity=op*v})}
+// 나이·등급에 맞는 컷으로 바꿔 x 위치에 세움(파일이 없으면 캐릭터 없이 진행)
+async function showChar(i,g,x){
+  const src=ASSET.character(CHAR.sex,g,EL[i].age),info=await cutInfo(src);
+  if(!info.ok){CHAR.info=null;setCharVis(0);return false}
+  CHAR.info=info;CHAR.src=src;cImg.src=src;
+  charEl.style.setProperty('--bob',{low:'3.2s',mid:'2.4s',high:'1.6s'}[g]);charEl.classList.add('idle');
+  placeChar(x);return true;
+}
+// 캐릭터와 그림자·반사를 함께 옆으로 이동
+async function moveChar(x,d){
+  if(!CHAR.info)return;const dx=x-CHAR.x,parts=charParts().map(p=>p[0]);
+  // 걸어가는 동안 통통 뛰기
+  const hops=Math.max(2,Math.round(d/280));
+  cImg.animate([{transform:'none'},{transform:'translateY(-14px) rotate(-2deg)',offset:.45},{transform:'translateY(0) scale(1.03,.97)',offset:.85},{transform:'none'}],{duration:d/sp()/hops,iterations:hops,easing:'ease-out'});
+  await Promise.all(parts.map(el=>anim(el,[{translate:'0 0'},{translate:`${dx}px 0`}],{d,e:'ease-in-out',fill:'forwards'})));
+  placeChar(x);parts.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+}
+// 등급별 반응: 상=폴짝, 중=끄덕, 하=살짝 움츠림
+function charReact(g){
+  const k={high:[{transform:'none'},{transform:'translateY(-26px) scale(1.03,.98)',offset:.35},{transform:'translateY(0) scale(1.04,.95)',offset:.7},{transform:'none'}],
+           mid:[{transform:'none'},{transform:'translateY(4px) scaleY(.97)'},{transform:'none'}],
+           low:[{transform:'none'},{transform:'scaleY(.95) rotate(-2deg)'},{transform:'scaleY(.95) rotate(2deg)'},{transform:'none'}]}[g];
+  if(k)anim(cImg,k,{d:g==='high'?620:700,e:'ease-out'});
+  if(g==='high')sfx('select');
+}
+function pickLine(i,g){const a=LINES[i]&&LINES[i][g];return Array.isArray(a)&&a.length?a[Math.floor(Math.random()*a.length)]:''}
+// 말풍선: 머리 위에 한 글자씩 → 다 읽을 시간만큼 기다림(화면 클릭 시 빨리 넘김)
+async function say(text){
+  if(!text||!CHAR.info)return;
+  const o=charLayout(CHAR.x),bx=clamp(CHAR.x,190,1090);
+  Object.assign(bubble.style,{left:bx+'px',top:(o.head-16)+'px'});bubble.style.setProperty('--tail-x',`calc(50% + ${CHAR.x-bx}px)`);
+  bubble.innerHTML='<span></span><i class="caret"></i>';const span=bubble.firstChild;
+  setState('talk');ST.line=text;
+  await anim(bubble,[{opacity:0,transform:'translateY(8px) scale(.92)'},{opacity:1,transform:'none'}],{d:220,e:'ease-out',fill:'forwards'});
+  let skip=false;const onClick=()=>{skip=true};stage.addEventListener('pointerdown',onClick);
+  const tl=typeLoop();
+  for(let k=1;k<=text.length&&!skip;k++){span.textContent=text.slice(0,k);if(!tl&&k%2)tone(900+Math.random()*200,.02,'triangle',.03);await sleep(42)}
+  if(tl)tl.stop(.08);
+  span.textContent=text;skip=false;
+  const wait=Math.max(1800,text.length*65);const t0=performance.now();
+  while(!skip&&performance.now()-t0<wait/sp())await new Promise(r=>setTimeout(r,50));
+  stage.removeEventListener('pointerdown',onClick);
+  await anim(bubble,[{opacity:1},{opacity:0}],{d:200,fill:'forwards'});
+}
+// 회상용 말풍선: 예전 대사를 보여 주고 → (onSwap 동안) 한 글자씩 지운 뒤 → 새 대사를 씀
+async function swapSay(oldT,newT,onSwap){
+  if(!CHAR.info)return onSwap&&onSwap();
+  const place=()=>{const o=charLayout(CHAR.x),bx=clamp(CHAR.x,190,1090);
+    Object.assign(bubble.style,{left:bx+'px',top:(o.head-16)+'px'});bubble.style.setProperty('--tail-x',`calc(50% + ${CHAR.x-bx}px)`)};
+  place();bubble.innerHTML='<span></span><i class="caret"></i>';const span=bubble.firstChild;span.textContent=oldT;
+  setState('talk');ST.line=oldT;
+  await anim(bubble,[{opacity:0,transform:'translateY(8px) scale(.92)'},{opacity:1,transform:'none'}],{d:220,e:'ease-out',fill:'forwards'});
+  await sleep(1500);
+  // 이전 글자가 뒤에서부터 지워짐
+  for(let k=oldT.length;k>=0;k--){span.textContent=oldT.slice(0,k);if(k%3===0)tone(700-k*4,.02,'square',.025);await sleep(26)}
+  if(onSwap)await onSwap();
+  place();ST.line=newT;
+  anim(bubble,[{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'none'}],{d:300,e:'ease-out'});
+  const tl=typeLoop();
+  for(let k=1;k<=newT.length;k++){span.textContent=newT.slice(0,k);if(!tl&&k%2)tone(900+Math.random()*200,.02,'triangle',.03);await sleep(42)}
+  if(tl)tl.stop(.08);
+  await sleep(Math.max(1800,newT.length*65));
+  await anim(bubble,[{opacity:1},{opacity:0}],{d:200,fill:'forwards'});
+}
+// 우측 상단 메달 6칸
+const MEDAL={high:'A',mid:'B',low:'C'};
+function buildBadges(){$('#badges').innerHTML=EL.map((e,i)=>`<div class="medal empty" data-i="${i}"><div class="disc">${e.age}</div><div class="age">${e.age}세</div></div>`).join('')}
+function setMedal(i,g){
+  const m=$(`#badges .medal[data-i="${i}"]`);if(!m)return;
+  m.className=`medal ${MEDAL[g]}`;m.querySelector('.disc').textContent=MEDAL[g];
+  m.title=`${EL[i].age}세 ${EL[i].name}: ${MEDAL[g]} (${{high:'상',mid:'중',low:'하'}[g]})`;
+  anim(m,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.25)',opacity:1,offset:.6},{transform:'scale(1)'}],{d:520,e:'ease-out'});
+}
+
+/* ================= 오브젝트 + 새 배경 (화이트아웃 뒤) ================= */
+const OBJ_FLOOR_Y=652, OBJ_PAD=12, OBJ_SCENE_X=800;   // 오브젝트 바닥선(스테이지 y), 시트 자르기 여백(px), 장면에서의 가로 위치
+// 흰 화면 아래에서 오브젝트를 바닥에 내려놓고 그림자·반사·조명을 입힘
+function groundObject(L){
+  rObj.classList.add('big');$('#reveal').classList.add('scene');
+  const w=rObj.offsetWidth,h=rObj.offsetHeight;if(!w||!h)return;
+  const pad=OBJ_PAD*w/(rObj.naturalWidth||w), base=OBJ_FLOOR_Y, cx=OBJ_SCENE_X;
+  rObj.style.left=cx+'px';rCap.style.left=cx+'px';
+  rObj.style.top=(base+pad-h/2)+'px';rObj.style.filter=lightFilter(L);
+  const box={x:cx-w/2,y:base+pad-h,w,h},baseFrac=(h-pad)/h;
+  const t=$('#oTint');Object.assign(t.style,{left:box.x+'px',top:box.y+'px',width:w+'px',height:h+'px',opacity:1});
+  t.style.webkitMaskImage=t.style.maskImage=`url("${rObj.src}")`;
+  placeShadows(oGround,cx,base,w*.8,L,1);
+  placeReflection(oGround.r,rObj.src,box,baseFrac,L,1,lightFilter(L));
+  rCap.style.top='86px';
+}
+function ungroundObject(){
+  [oGround.c,oGround.s,oGround.r,$('#oTint')].forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.style.opacity=0});
+  rObj.style.top='';rObj.style.left='';rObj.style.filter='';rCap.style.top='';rCap.style.left='';
+  rObj.classList.remove('big');$('#reveal').classList.remove('scene');
+}
+async function showResultScene(i,g){
+  setState('scene');
+  // 흰 화면 아래에서 머신과 선택 화면을 치우고 배경을 바꿈
+  dim.getAnimations().forEach(a=>a.cancel());dim.style.opacity=0;
+  setMachineVis(0);setBg(i,g);
+  rGlow.getAnimations().forEach(a=>a.cancel());rGlow.style.opacity=0;
+  if(rObj.style.visibility!=='hidden')groundObject(ST.light);
+  // 새 나이·등급의 캐릭터가 오브젝트 옆에 서 있음
+  const hasChar=await showChar(i,g,CHAR_X_SCENE);if(hasChar)setCharVis(1);
+  await unwhite();
+  // 영상이 끝나고 물건이 다시 보일 때 등급 효과음(상·중·하 파일, 없으면 합성음)
+  if(!playSnd('rv_'+g))sfx('rv_'+g);
+  flyMedal(i,g,[OBJ_SCENE_X,380]);   // 메달이 오브젝트에서 우측 상단 칸으로 날아감
+  if(hasChar){charReact(g);await sleep(450);const line=pickLine(i,g);(ST.said||(ST.said={}))[i]=line;await say(line)}
+  else await sleep(1400);
+  // 마지막(65세)은 머신으로 돌아가지 않고 이 장면 그대로 화이트아웃 → 엔딩
+  if(i===EL.length-1)return;
+  const parts=[rObj,rCap,oGround.c,oGround.s,oGround.r,$('#oTint')];
+  await Promise.all(parts.map(el=>anim(el,[{opacity:getComputedStyle(el).opacity},{opacity:0}],{d:400,fill:'forwards'})));
+  rObj.getAnimations().forEach(a=>a.cancel());rObj.style.opacity=0;rObj.style.transform='';
+  ungroundObject();
+  // 머신이 돌아오고, 캐릭터는 머신 옆으로 걸어감
+  await Promise.all([fadeMachine(1,500),moveChar(CHAR_X_PLAY,800)]);
+}
+
+/* ================= 잭팟: 앞 5개 중 "하"가 2개 이상이면 발동 → 하 중 1개만 전환점(★) ================= */
+const JP_N=5, JP_MIN_LOW=1, JP_HIGH_RATE=.3;   // 판정 대상 단계 수, 최소 "하" 개수(1개 이상이면 잭팟, 약 83%), 전환점이 상이 될 확률(나머지는 중)
+const DEMO_LOW=2;   // 시연용: 앞 5개 중 하는 정확히 이만큼(65세는 하 없음)
+const JP_ALWAYS=true;   // (지금은 DEMO_LOW가 대신함: 하가 항상 2개라 잭팟이 반드시 나옴)
+const reels=[...document.querySelectorAll('.reel .strip')],lever=$('#lever'),turnCard=$('#turnCard');
+const REEL_CELLS=12, REEL_STAR=9;               // 릴 한 줄의 칸 수, 멈출 때 가운데 올 ★ 칸
+let cellH=0;
+function buildReels(){
+  const r=document.querySelector('.reel');cellH=r.offsetHeight/2;machine.style.setProperty('--cell',cellH+'px');
+  reels.forEach((s,k)=>{
+    s.innerHTML=Array.from({length:REEL_CELLS},(_,c)=>{
+      if(c===REEL_STAR||c===REEL_STAR-6)return `<div class="cell"><b>${starSVG()}</b></div>`;
+      return `<div class="cell"><img src="${ASSET.capsule(GRADES[(c+k)%3])}" alt="" draggable="false"></div>`;
+    }).join('');
+    s.style.transform=`translateY(${reelY(k+2)}px)`;
+  });
+}
+const reelY=c=>-(c*cellH)+cellH/2;   // c번째 칸이 창 가운데 오도록
+async function morphMachine(toSlot){
+  sfx('whoosh');
+  const p=anim(machine,[{transform:'translateX(-50%) perspective(1200px) rotateY(0deg)'},{transform:'translateX(-50%) perspective(1200px) rotateY(360deg)'}],{d:1400,e:'ease-in-out'});
+  await sleep(700);   // 옆면이 보일 때 그림 교체
+  const src=toSlot?ASSET.machineJackpot:ASSET.machine;
+  $('#mImg').src=src;machine.classList.toggle('slot',toSlot);
+  $('#mTint').style.webkitMaskImage=$('#mTint').style.maskImage=`url("${src}")`;mGround.r.src=src;
+  if(toSlot)buildReels();
+  await p;
+}
+// 레버: 아래로 드래그(놓으면 튕겨 원위치), 끝까지 당기면 발동. 드래그 없이 클릭하면 자동으로 당김
+function waitLever(){
+  setState('await-lever');hint('');
+  const idle=setTimeout(()=>{if(ST.state==='await-lever')machine.classList.add('hint')},4000/sp());
+  return new Promise(res=>{
+    let down=false,sy=0,v=0,moved=0;
+    const set=x=>{v=clamp(x,0,1);lever.style.transform=`scaleY(${1-1.55*v})`};
+    const fire=async auto=>{
+      lever.onpointerdown=lever.onpointermove=lever.onpointerup=lever.onpointercancel=null;
+      clearTimeout(idle);machine.classList.remove('hint');hint('');
+      if(auto)await anim(lever,[{transform:'scaleY(1)'},{transform:'scaleY(-.55)'}],{d:380,e:'ease-in',fill:'forwards'});
+      sfx('clunk');
+      lever.getAnimations().forEach(a=>a.cancel());lever.style.transform='scaleY(-.55)';
+      anim(lever,[{transform:'scaleY(-.55)'},{transform:'scaleY(1.08)',offset:.7},{transform:'scaleY(1)'}],{d:520,e:'cubic-bezier(.3,1.5,.5,1)'}).then(()=>{lever.style.transform=''});
+      ST.leverAuto=auto;res(auto);
+    };
+    lever.onpointerdown=e=>{if(ST.state!=='await-lever')return;ac();down=true;moved=0;sy=e.clientY;try{lever.setPointerCapture(e.pointerId)}catch(_){}
+      lever.getAnimations().forEach(a=>a.cancel());e.preventDefault();e.stopPropagation()};
+    lever.onpointermove=e=>{if(!down)return;const dy=(e.clientY-sy)/K;moved=Math.max(moved,Math.abs(dy));set(dy/170);
+      if(v>=1){down=false;fire(false)}};
+    lever.onpointerup=lever.onpointercancel=()=>{if(!down)return;down=false;
+      if(moved<6){fire(true);return}                       // 드래그 없는 클릭 → 자동
+      const from=1-1.55*v;set(0);lever.style.transform='';  // 끝까지 안 당기고 놓으면 튕겨 원위치
+      anim(lever,[{transform:`scaleY(${from})`},{transform:'scaleY(1.06)',offset:.7},{transform:'scaleY(1)'}],{d:420,e:'cubic-bezier(.3,1.6,.5,1)'})};
+  });
+}
+// 릴 3개가 돌다가 차례로 ★에서 멈춤
+async function spinReels(){
+  setState('reels');
+  const spins=reels.map(s=>{s.classList.add('spin');
+    return s.animate([{transform:`translateY(${reelY(0)}px)`},{transform:`translateY(${reelY(6)}px)`}],{duration:Math.max(120,360/sp()),iterations:Infinity})});
+  const rs=playSnd('reels',{loop:true});
+  const tick=setInterval(()=>{if(!rs)tone(500+Math.random()*300,.03,'square',.03)},90/sp());
+  for(let k=0;k<3;k++){
+    await sleep(k===0?1100:520);
+    spins[k].cancel();const s=reels[k];s.classList.remove('spin');
+    await anim(s,[{transform:`translateY(${reelY(REEL_STAR)-cellH*.5}px)`},{transform:`translateY(${reelY(REEL_STAR)+cellH*.12}px)`,offset:.7},{transform:`translateY(${reelY(REEL_STAR)}px)`}],{d:260,e:'ease-out'});
+    s.style.transform=`translateY(${reelY(REEL_STAR)}px)`;
+    sfx('clunk');anim(machine,[{translate:'0 0'},{translate:'0 3px'},{translate:'0 0'}],{d:150});
+  }
+  clearInterval(tick);if(rs)rs.stop(.2);
+  [523,659,784,1047,1319].forEach((f,k)=>tone(f,.4,'triangle',.13,k*.08));   // ★★★ 팡파르
+  confetti(80);burst(640,250,{n:20,chars:['★'],colors:['var(--gold-2)','#fff'],size:[14,28],dist:[140,280]});
+  {const f0=machine.style.filter||'none',f1=`${machine.style.filter||''} drop-shadow(0 0 26px ${getComputedStyle(stage).getPropertyValue('--glow')})`;await anim(machine,[{filter:f0},{filter:f1},{filter:f0}],{d:900})}
+}
+function medalHTML(g,star){return `<div class="medal ${MEDAL[g]}"><div class="disc">${MEDAL[g]}</div>${star?`<span class="tstar">${starSVG()}</span>`:''}</div>`}
+// 전환점 공개: 카드 + 메달 교체 + 캐릭터 반응·대사
+async function showTurningPoint(t){
+  setState('turning-point');
+  turnCard.querySelector('.who').textContent=`${EL[t.i].age}세 · ${EL[t.i].name}`;
+  turnCard.querySelector('.swap').innerHTML=`${medalHTML(t.from)}<span class="arrow">→</span>${medalHTML(t.to,true)}`;
+  await anim(dim,[{opacity:0},{opacity:1}],{d:300,fill:'forwards'});
+  sfx('rv_high');
+  await anim(turnCard,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1.06)',offset:.7},{opacity:1,transform:'none'}],{d:520,e:'ease-out',fill:'forwards'});
+  await sleep(1500);
+  await anim(turnCard,[{opacity:1},{opacity:0}],{d:300,fill:'forwards'});
+  await anim(dim,[{opacity:1},{opacity:0}],{d:300,fill:'forwards'});dim.getAnimations().forEach(a=>a.cancel());dim.style.opacity=0;
+  await flashback(t);
+  if(CHAR.info){charReact(t.to);await sleep(350);await say(pickLine('turn',t.to))}
+}
+// 회상: 그 나이로 되돌아가 하 등급 장면을 다시 보여 주고 → 반짝 하며 옷·물건·배경·메달이 새 등급으로 바뀜 → 다시 지금(45세)으로
+// 큰 화살표 띠 전환. 띠가 화면을 덮으면 mid() 안에서 장면을 바꾸고, 지나가며 새 장면이 드러남
+const CHEV={T:300,B:170,cols:['--c-butter','--c-mint','--c-lavender'],tail:'--end-peach'};
+async function chevronWipe(dir,mid){
+  const host=$('#chev'),{T,B}=CHEV,L=1280+T+40,W=L+3*B+T,cs=getComputedStyle(document.documentElement),c=v=>cs.getPropertyValue(v).trim();
+  const band=(a,col)=>`<polygon points="${a},0 ${a+B},0 ${a+B+T},360 ${a+B},720 ${a},720 ${a+T},360" fill="${col}"/>`;
+  host.innerHTML=`<svg width="${W}" viewBox="0 0 ${W} 720"><polygon points="0,0 ${L},0 ${L+T},360 ${L},720 0,720 ${T},360" fill="${c(CHEV.tail)}"/>${CHEV.cols.map((v,k)=>band(L+k*B,c(v))).join('')}</svg>`;
+  host.className='on '+dir;const sv=host.firstChild,X=tx=>`translateX(${tx-L}px)`;
+  sfx('wipeIn');
+  await anim(sv,[{transform:X(-(3*B+T))},{transform:X(1280)}],{d:620,e:'cubic-bezier(.55,0,.75,.4)',fill:'forwards'});
+  await mid();
+  sfx('wipeOut');
+  await anim(sv,[{transform:X(1280)},{transform:X(1280+L)}],{d:680,e:'cubic-bezier(.25,.6,.45,1)',fill:'forwards'});
+  host.className='';host.innerHTML='';
+}
+async function flashback(t){
+  const i=t.i,e=EL[i],nowI=JP_N-1,nowG=ST.grades[nowI];
+  setState('flashback');hint('');
+  const putObj=async g=>{const src=ASSET.object(i,g),ok=await loadImg(src);rObj.src=ok?src:'';rObj.style.visibility=ok?'visible':'hidden';
+    rObj.getAnimations().forEach(a=>a.cancel());rObj.style.opacity=1;rObj.style.transform='translate(0,0) scale(1)';
+    if(ok)groundObject(ST.light);rCap.textContent=`${e.age}세 · ${e.name}`;rCap.style.opacity=1};
+  // 1) 되감기: 계량기 바늘이 그 나이로 돌아가고, "◀◀" 타이틀
+  setGauge(i);[880,740,620,520].forEach((f,k)=>tone(f,.12,'triangle',.07,k*.09));
+  await ageTitle(i,'◀◀ 그때로 돌아가 보면');
+  // 큰 ◀ 화살표 띠가 화면을 덮는 동안 그때의 장면(하 등급)을 꺼내 놓음
+  await chevronWipe('back',async()=>{
+  setJpBg(false);setMachineVis(0);setBg(i,t.from);$('#hud').textContent=`◀◀ ${e.age}세 · ${e.name}`;
+  await putObj(t.from);
+  await showChar(i,t.from,CHAR_X_SCENE);setCharVis(1);
+  });setState('flashback');
+  // 2) 예전 대사 → 지워지는 동안 반짝 + 흰 번쩍 사이에 새 등급으로 변신 → 새 대사
+  const oldLine=(ST.said&&ST.said[i])||pickLine(i,t.from), newLine=pickLine(i,t.to);
+  await swapSay(oldLine,newLine,async()=>{
+    if(!playSnd('rv_'+t.to))sfx('rv_high');
+    burst(CHAR_X_SCENE,CHAR_FLOOR-160,{n:22,chars:['★','✦','●'],colors:['var(--gold-2)','var(--c-pink)','var(--c-mint)','#fff'],dist:[80,200]});
+    burst(OBJ_SCENE_X,480,{n:18,chars:['★','✦'],colors:['var(--gold-2)','#fff'],dist:[80,200]});
+    anim(cImg,[{transform:'none'},{transform:'scale(1.1,.9)'},{transform:'scale(.9,1.12) translateY(-10px)'}],{d:240,e:'ease-in',fill:'forwards'});
+    await anim(whiteEl,[{opacity:0},{opacity:.9}],{d:230,e:'ease-in',fill:'forwards'});
+    setBg(i,t.to);await putObj(t.to);await showChar(i,t.to,CHAR_X_SCENE);
+    setMedal(i,t.to);const m=$(`#badges .medal[data-i="${i}"]`);m.insertAdjacentHTML('beforeend',`<span class="tstar">${starSVG()}</span>`);m.classList.add('turn');
+    cImg.getAnimations().forEach(a=>a.cancel());
+    await anim(whiteEl,[{opacity:.9},{opacity:0}],{d:420,e:'ease-out',fill:'forwards'});
+    charReact(t.to);
+    anim(rObj,[{transform:'translate(0,0) scale(.7)'},{transform:'translate(0,-12px) scale(1.1)',offset:.6},{transform:'translate(0,0) scale(1)'}],{d:520,e:'ease-out'});
+  });
+  // 3) 다시 지금으로
+  await ageTitle(nowI,'▶▶ 다시 지금으로');
+  await chevronWipe('fwd',async()=>{
+  [rObj,rCap].forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.style.opacity=0});ungroundObject();rObj.style.transform='';
+  setState('jackpot');setJpBg(true);await showChar(nowI,nowG,CHAR_X_PLAY);setMachineVis(1);setGauge(nowI,true);
+  $('#hud').textContent='JACKPOT CHANCE!';
+  });setState('flashback');
+}
+// 잭팟 배경: bg_jackpot.png, 없으면 축제 느낌의 파스텔 그라데이션
+const JP_FALLBACK='radial-gradient(ellipse at 50% 40%,#fffbe8 0,#fff0b8 30%,#ffdc78 62%,#f6bf4c 100%)';
+// 머신 양옆(가운데 띠는 비움)에 반짝이는 별 조명
+const JP_LIGHTS=[[70,90,46],[190,60,30],[300,150,38],[120,250,26],[250,330,34],[60,420,30],[180,520,22],[1210,90,46],[1090,60,30],[980,150,38],[1160,250,26],[1030,330,34],[1220,420,30],[1100,520,22]];
+// bg_jackpot.png 속 매달린 별 램프 위치(1280×720 기준)
+const JP_GLOWS=[[193,107,150],[260,200,90],[167,253,100],[107,400,120],[1083,110,150],[1033,233,95],[1127,280,100],[1173,400,120],[22,120,50],[22,385,50],[1258,125,50],[1258,385,50]];
+function buildJpLights(img){const h=$('#jpLights');if(h.dataset.mode===(img?'img':'css'))return;h.dataset.mode=img?'img':'css';
+  if(img){h.innerHTML=JP_GLOWS.map(([x,y,sz],k)=>`<span class="gl" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;--t:${(1.6+(k%4)*.4).toFixed(2)}s;--dl:${(-k*.37).toFixed(2)}s"></span>`).join('');return}
+  h.innerHTML=JP_LIGHTS.map(([x,y,sz],k)=>`<span class="sl" style="left:${x}px;top:${y}px;font-size:${sz}px;--t:${(1.4+(k%4)*.35).toFixed(2)}s;--dl:${(-k*.23).toFixed(2)}s">${starSVG()}</span>`).join('')}
+function setJpBg(on){
+  const rays=$('#jpRays');
+  stage.classList.toggle('jp',!!on);if(!on)stage.classList.remove('jpimg');
+  if(!on){rays.classList.remove('on');rays.style.opacity=0;$('#jpLights').classList.remove('on');return}
+  buildJpLights(false);$('#jpLights').classList.add('on');
+  bgEl.style.backgroundImage=JP_FALLBACK;bgEl.classList.add('on');
+  loadImg(ASSET.jackpotBg).then(ok=>{if(ok&&rays.classList.contains('on')){bgEl.style.backgroundImage=`url("${ASSET.jackpotBg}")`;buildJpLights(true);stage.classList.add('jpimg')}});
+  applyLighting('bg_jackpot');trailGrade='high';
+  rays.classList.add('on');rays.style.opacity=1;
+}
+// 잭팟 등장: 어두운 커튼 + 회전 광선 + "JACKPOT CHANCE!" 글자가 하나씩 쾅 → 흰 번쩍 사이에 배경이 잭팟 무대로 바뀜
+async function jackpotIntro(){
+  const cur=$('#jpCurtain'),r1=cur.querySelector('.r1'),r2=cur.querySelector('.r2'),stars=cur.querySelector('.stars');
+  const split=(el,t)=>{el.innerHTML=[...t].map(c=>c===' '?'<span class="ch">&nbsp;</span>':`<span class="ch">${c}</span>`).join('');return [...el.children]};
+  const a=split(r1,'JACKPOT'),b=split(r2,'CHANCE!');[...a,...b].forEach(c=>c.style.opacity=0);stars.innerHTML=starSVG()+starSVG()+starSVG();stars.style.opacity=0;
+  cur.classList.add('on');sfx('whoosh');
+  await anim(cur,[{opacity:0},{opacity:1}],{d:320,fill:'forwards'});
+  // 북소리처럼 점점 올라가는 음
+  [196,220,247,262,294,330,349,392].forEach((f,k)=>tone(f,.09,'square',.05,k*.055));
+  const pop=(c,k,base)=>anim(c,[{opacity:0,transform:'translateY(-120px) scale(1.8) rotate(-12deg)'},{opacity:1,transform:'translateY(8px) scale(.92,1.08)',offset:.65},{opacity:1,transform:'none'}],{d:380,delay:base+k*55,e:'cubic-bezier(.3,1.4,.5,1)',fill:'forwards'});
+  await Promise.all([...a.map((c,k)=>pop(c,k,0)),...b.map((c,k)=>pop(c,k,420))]);
+  sfx('pop');[523,659,784,1047].forEach((f,k)=>tone(f,.25,'triangle',.11,k*.06));
+  anim(stars,[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.25)',offset:.6},{opacity:1,transform:'none'}],{d:420,e:'ease-out',fill:'forwards'});
+  burst(640,330,{n:30,chars:['★','✦','●'],colors:['var(--gold-2)','#fff','var(--c-pink)','var(--c-butter)'],size:[12,26],dist:[200,420],dur:900});
+  anim(cur.querySelector('.ttl'),[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{d:600,iterations:2});
+  await sleep(1100);
+  // 흰 번쩍 → 잭팟 무대
+  await anim(whiteEl,[{opacity:0},{opacity:1}],{d:200,e:'ease-in',fill:'forwards'});
+  cur.getAnimations().forEach(x=>x.cancel());cur.classList.remove('on');cur.style.opacity=0;
+  setJpBg(true);
+  anim(whiteEl,[{opacity:1},{opacity:0}],{d:520,e:'ease-out',fill:'forwards'});
+}
+async function jackpotFlow(){
+  const lows=ST.grades.slice(0,JP_N).map((g,i)=>g==='low'?i:-1).filter(i=>i>=0);
+  ST.orig=ST.grades.slice();ST.jackpot=lows.length>=JP_MIN_LOW;
+  if(!ST.jackpot)return false;
+  // 규칙: "하" 중 무작위 1개만 상승(상 30% / 중 70%). 전부 바뀌는 것이 아님
+  const i=lows[Math.floor(Math.random()*lows.length)];
+  const to=PARAM.jp||(Math.random()<JP_HIGH_RATE?'high':'mid');
+  ST.turn={i,from:'low',to};
+  setState('jackpot');hud(-1);$('#hud').textContent='JACKPOT CHANCE!';
+  await jackpotIntro();
+  await morphMachine(true);
+  const leverP=waitLever();
+  // 처음 보는 레버라 말풍선으로 안내(하단 안내 대신)
+  {hint('');const top=boxOf(lever.querySelector('.ball')),lw=boxOf(lever).w;
+   showTip({x:top.x+lw*.3+18,y:top.y+10,side:'right',label:'HOW TO PLAY',text:'레버를 잡고\n아래로 쭉 당겨요!',ring:Math.round(lw*.3),ringAt:[top.x,top.y]})}
+  await leverP;hideTip();
+  await spinReels();
+  await showTurningPoint(ST.turn);
+  ST.grades[i]=to;
+  // 잭팟 무대에서 원래 배경으로: 흰 번쩍 사이에 바꾸고 머신도 원래 모습으로
+  await anim(whiteEl,[{opacity:0},{opacity:.85}],{d:220,fill:'forwards'});
+  setJpBg(false);setBg(JP_N-1,ST.grades[JP_N-1]);
+  anim(whiteEl,[{opacity:.85},{opacity:0}],{d:420,fill:'forwards'});
+  await morphMachine(false);
+  return true;
+}
+
+/* ================= 결과 화면 ================= */
+const SCORE={low:1,mid:2,high:3};
+const scoreOf=gr=>gr.reduce((t,g)=>t+SCORE[g],0)/18*100;
+const END_LINES=['뽑기 운은 저마다 달라도','인생은 한 번의 뽑기로 끝나지 않으니깐'];   // 마지막 두 장면에서만 화면에 넣음(미리 드러내지 않음)
+const PEOPLE=200, BAND=[70,85];   // 가상 인물 수(나 포함)
+const SHORT=['가족','거주','교육','커리어','경제','지원'];
+const resEl=$('#result');
+// 같은 규칙으로 가상 인물 한 명의 인생을 뽑음
+// 그래프용 분포 조정: 잭팟 후 총점 구간별로 남길 확률(60점 미만은 없음, 60점대 조금, 70·80점대 대부분, 90점 이상 드물게)
+const DIST_KEEP=s=>s<60?0:s<70?.5:s<90?1:.3;
+function simulatePerson(){
+  for(let t=0;t<500;t++){const p=simulateRaw();if(p.a>=60&&Math.random()<DIST_KEEP(p.b))return p}   // 잭팟 전 위치도 60점 이상
+  return simulateRaw();
+}
+function simulateRaw(){
+  const orig=EL.map(rollGrade),fin=orig.slice();
+  const lows=orig.slice(0,JP_N).map((g,i)=>g==='low'?i:-1).filter(i=>i>=0);
+  if(lows.length>=JP_MIN_LOW){fin[lows[Math.floor(Math.random()*lows.length)]]=Math.random()<JP_HIGH_RATE?'high':'mid'}
+  return {orig,fin,a:scoreOf(orig),b:scoreOf(fin),jp:lows.length>=JP_MIN_LOW};
+}
+// 시간 기반 보간 루프(카운트업·레이더 변형용)
+function tween(d,fn,ease=t=>1-Math.pow(1-t,3)){
+  return new Promise(res=>{const t0=performance.now(),D=d/sp();
+    (function step(){const t=Math.min(1,(performance.now()-t0)/D);fn(ease(t));if(t<1)requestAnimationFrame(step);else res()})()});
+}
+function radarPts(gr,R){return gr.map((g,i)=>{const a=(-90+i*60)*Math.PI/180,r=R*SCORE[g]/3;return [Math.cos(a)*r,Math.sin(a)*r]})}
+function buildRadar(){
+  const R=112,svg=$('#rRadar');let h='';
+  for(let v=1;v<=3;v++){const p=EL.map((_,i)=>{const a=(-90+i*60)*Math.PI/180;return `${(Math.cos(a)*R*v/3).toFixed(1)},${(Math.sin(a)*R*v/3).toFixed(1)}`}).join(' ');
+    h+=`<polygon points="${p}" fill="none" stroke="var(--radar-grid)" stroke-width="1.5"/>`}
+  EL.forEach((_,i)=>{const a=(-90+i*60)*Math.PI/180;h+=`<line x1="0" y1="0" x2="${Math.cos(a)*R}" y2="${Math.sin(a)*R}" stroke="var(--radar-grid)" stroke-width="1.5"/>`;
+    h+=`<text x="${Math.cos(a)*(R+26)}" y="${Math.sin(a)*(R+26)+5}" text-anchor="middle">${SHORT[i]}</text>`});
+  h+=`<polygon id="rdOrig" fill="none" stroke="var(--radar-orig-line)" stroke-width="2" stroke-dasharray="5 4" opacity="0"/>`;
+  h+=`<polygon id="rdFin" fill="var(--radar-final)" stroke="var(--radar-final-line)" stroke-width="3" stroke-linejoin="round"/>`;
+  h+=`<g id="rdDots"></g>`;
+  svg.innerHTML=h;
+}
+const ptsStr=p=>p.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ');
+/* ---------- 엔딩 씬 도구 ---------- */
+let endIdx=0;
+// 트랙을 k번째 섹션으로 휙 올림
+async function goSec(k,d=950){
+  const tr=$('#rTrack'),from=-endIdx*720,to=-k*720;endIdx=k;sfx('whoosh');
+  await anim(tr,[{transform:`translateY(${from}px)`},{transform:`translateY(${to}px)`}],{d,e:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+  tr.style.transform=`translateY(${to}px)`;tr.getAnimations().forEach(x=>x.cancel());
+}
+// 아래로 스크롤(휠·스와이프·↓·스페이스·Enter·안내 클릭)을 기다림. 직전 관성 스크롤은 무시
+function waitDown(light=false){
+  const h=$('#endHint');h.classList.toggle('light',light);h.style.setProperty('--hint-c',endIdx===2?'#8a7a8e':'#b47261');
+  anim(h,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{d:300,fill:'forwards'});
+  setState('await-scroll');ST.endSection=endIdx;
+  const t0=performance.now();
+  return new Promise(res=>{
+    let ty=null;
+    const ok=()=>performance.now()-t0>500;
+    const done=()=>{if(!ok())return;off();sfx('select');anim(h,[{opacity:1},{opacity:0}],{d:200,fill:'forwards'});res()};
+    const w=e=>{if(e.deltaY>12)done()},
+          k=e=>{if(['ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();done()}},
+          ts=e=>{ty=e.touches[0].clientY},
+          te=e=>{if(ty!=null&&ty-e.changedTouches[0].clientY>30)done();ty=null};
+    const off=()=>{resEl.removeEventListener('wheel',w);document.removeEventListener('keydown',k);resEl.removeEventListener('touchstart',ts);resEl.removeEventListener('touchend',te);h.onclick=null};
+    resEl.addEventListener('wheel',w,{passive:true});document.addEventListener('keydown',k);
+    resEl.addEventListener('touchstart',ts,{passive:true});resEl.addEventListener('touchend',te);h.onclick=done;
+  });
+}
+// 하프톤 전환: 검은 화면에 파스텔 점들이 가운데서 원형으로 퍼지며 물결치다가 → 점이 커져 화면을 복숭아색으로 채움
+async function halftoneIn(){const h=halftone($('#endFx'));h.draw(0);h.cv.style.opacity=1;return h}
+// 시작 화면 → 게임에도 같은 하프톤 모션을 씀. play: 채우기 / reveal: 복숭아 점이 가운데서부터 작아지며 아래 화면이 드러남
+function halftone(cv){
+  const ctx=cv.getContext('2d'),cs=getComputedStyle(document.documentElement);
+  const cols=['--c-pink','--c-mint','--c-butter','--c-lavender','--cap-low','--cap-mid'].map(v=>cs.getPropertyValue(v).trim());
+  const peach=cs.getPropertyValue('--end-peach').trim(),black=cs.getPropertyValue('--end-black').trim();
+  const G=30,cx=640,cy=360,maxD=Math.hypot(640,360);
+  const draw=t=>{
+    ctx.fillStyle=black;ctx.fillRect(0,0,1280,720);
+    for(let y=G/2;y<720;y+=G)for(let x=G/2;x<1280;x+=G){
+      const d=Math.hypot(x-cx,y-cy)/maxD;
+      const appear=clamp((t*2.1-d)/.22,0,1);                       // 가운데서 바깥으로 점이 켜짐
+      const wave=Math.sin((x*.9+y)*.045-t*16)*.5+.5;                // 사선 물결
+      const grow=clamp((t-.5)/.42*1.5-d*.5,0,1);                    // 점이 커지며 화면을 채움
+      const r=appear*(1.5+wave*7*(1-grow))*(1.2-d*.85)+grow*G*.76;   // 가운데 점이 크고 바깥으로 갈수록 작음(원형 하프톤)
+      if(r<=.2)continue;
+      ctx.fillStyle=grow>.55?peach:cols[(Math.round(x/G)+Math.round(y/G)*2)%cols.length];
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+  };
+  const drawOut=t=>{
+    ctx.clearRect(0,0,1280,720);ctx.fillStyle=peach;
+    for(let y=G/2;y<720+G;y+=G)for(let x=G/2;x<1280+G;x+=G){
+      const d=Math.hypot(x-cx,y-cy)/maxD,k=1-clamp(t*1.8-d*.8,0,1);
+      if(k<=0)continue;
+      const r=k*G*.76*(k<1?1+.14*Math.sin((x*.9+y)*.045-t*16):1);
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+  };
+  return {cv,draw,
+    play:async()=>{await tween(2100,draw,t=>t);ctx.fillStyle=peach;ctx.fillRect(0,0,1280,720)},
+    reveal:async(d=950)=>{await tween(d,drawOut,t=>t);ctx.clearRect(0,0,1280,720)}};
+}
+// 문구2: 무지개 캡슐에서 캡슐들이 쏟아져 나와 화면을 가득 채움(가운데서 튀어나가 자리 잡은 뒤 둥실둥실)
+function capsuleFlood(){
+  const host=$('#capRain');host.innerHTML='';
+  const srcs=[ASSET.capsule('low'),ASSET.capsule('mid'),ASSET.capsule('high'),ASSET.capsule('low'),ASSET.capsule('mid'),ASSET.capsule('high'),ASSET.capsuleEnding];
+  const slots=[];
+  // 큰 캡슐(공 지름 약 200~265px, 이미지 너비 w ≈ 공 지름 / 0.475)이 화면을 꽉 채움
+  // 뒷줄: 벌집 배치로 빈틈없이 덮음
+  {const C=6,R=5,cw=1280/C,ch=720/R;
+   for(let r=0;r<=R;r++)for(let c=0;c<=C;c++){
+     const x=(c+(r%2?.5:0))*cw+(Math.random()-.5)*cw*.35,y=r*ch+(Math.random()-.5)*ch*.35;
+     slots.push({x,y,back:true,w:470+Math.random()*90})}}
+  // 앞줄: 조금 작은 캡슐을 엇갈려 겹침 (문구 카드와 버튼은 맨 위에 있으므로 자리를 비우지 않음)
+  {const C=5,R=4,cw=1280/C,ch=720/R;
+   for(let r=0;r<=R;r++)for(let c=0;c<=C;c++){
+     const x=(c+(r%2?0:.5))*cw+(Math.random()-.5)*cw*.4,y=r*ch+(Math.random()-.5)*ch*.4;
+     slots.push({x,y,back:false,w:420+Math.random()*100})}}
+  // 가운데 가까운 칸부터 먼저 튀어나감(앞줄이 살짝 늦게 겹쳐 쌓임)
+  slots.forEach(p=>p.dist=Math.hypot(p.x-640,p.y-360)+(p.back?0:90));
+  slots.sort((p,q)=>p.dist-q.dist);
+  // 감쇠 스프링: 캡슐 안에서 튕겨 나가 목표 자리를 살짝 지나쳤다가 되돌아와 멈춤.
+  // 위로 솟는 포물선 + 바깥쪽으로 휘는 곡선을 더하고, 회전·크기도 같은 스프링으로 따라가게 함
+  const spring=t=>1-Math.exp(-6.2*t)*Math.cos(10.5*t);
+  let last=0;
+  const all=slots.map((p,k)=>{
+    const d=document.createElement('div');d.className='cp'+(p.back?' back':'');
+    const w=p.w,rot0=Math.random()*360,spin=(Math.random()<.5?-1:1)*(180+Math.random()*260);
+    d.style.width=w+'px';d.style.zIndex=p.back?0:1;
+    const im=document.createElement('img');im.src=srcs[Math.floor(Math.random()*srcs.length)];im.alt='';im.draggable=false;
+    im.style.setProperty('--t',(2.6+Math.random()*1.8)+'s');im.style.setProperty('--dl',(-Math.random()*3)+'s');im.style.setProperty('--rr',(Math.random()*10-5)+'deg');
+    d.appendChild(im);host.appendChild(d);
+    const sx=640-w/2,sy=360-w/2,tx=p.x-w/2,ty=p.y-w/2,dx=tx-sx,dy=ty-sy,len=Math.hypot(dx,dy)||1;
+    const lift=90+Math.random()*120, curve=(Math.random()-.5)*160;   // 위로 솟는 높이, 옆으로 휘는 정도
+    const kf=[];const N=16;
+    for(let n=0;n<=N;n++){const t=n/N,e=spring(t),arc=Math.sin(Math.min(1,t*1.35)*Math.PI);
+      const x=sx+dx*e+(-dy/len)*curve*arc, y=sy+dy*e-lift*arc*(1-t*.4);
+      const sc=.12+.88*Math.min(1.06,spring(Math.min(1,t*1.15)));
+      kf.push({transform:`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(rot0+spin*e).toFixed(1)}deg) scale(${sc.toFixed(3)})`,opacity:Math.min(1,t*6)});}
+    const delay=k*11+Math.random()*70,dur=1250+Math.random()*500;
+    setTimeout(()=>{const t=performance.now();if(t-last>45){last=t;tone(480+Math.random()*520,.05,'triangle',.035)}},delay/sp());
+    return anim(d,kf,{d:dur,delay,e:'linear',fill:'forwards'});
+  });
+  return Promise.all(all);
+}
+// 마우스를 따라다니는 원들(모든 화면). 색은 지금 배경 등급을 따름: 하=회색, 중=민트·연한 하늘색, 상=옐로 톤 (시작 화면·엔딩은 파스텔 무지개)
+let trailOn=false,trailGrade='all';
+function startTrail(){
+  if(trailOn)return;trailOn=true;
+  const cv=$('#trail'),ctx=cv.getContext('2d'),cs=getComputedStyle(document.documentElement);
+  const PAL={
+    mid:['#9fe6cf','#bdf0de','#7fd8c0','#b9e3ff','#9ed2f5','#d8f1ff','#ffffff'],
+    all:['--c-pink','--c-mint','--c-butter','--c-lavender','--cap-low','--cap-mid','--cap-high'].map(v=>cs.getPropertyValue(v).trim()||'#ffc2d1').concat(['#fff']),
+    low:['#8e8e93','#a7a7ab','#bfbfc3','#d6d6d9','#ececee','#77777c'],
+    high:['#ffd23f','#ffe066','#fff0a8','#ffc93c','#f9b42d','#fff7d1']};
+  const ps=[];let lx=null,ly=null;
+  const spawn=(x,y,n)=>{const cols=PAL[trailGrade]||PAL.all;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=.2+Math.random()*1.1;
+    ps.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*14,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.35,r:4+Math.random()*12,t0:performance.now(),life:650+Math.random()*600,c:cols[Math.floor(Math.random()*cols.length)],ph:Math.random()*6})}};
+  const onMove=e=>{
+    const s=stage.getBoundingClientRect(),x=(e.clientX-s.left)/K,y=(e.clientY-s.top)/K;
+    if(x<-20||y<-20||x>1300||y>740){lx=null;return}
+    const dist=lx==null?20:Math.hypot(x-lx,y-ly);if(dist<6)return;
+    spawn(x,y,Math.min(4,1+Math.floor(dist/18)));lx=x;ly=y;
+  };
+  document.addEventListener('pointermove',onMove,{passive:true});
+  let idle=true;
+  const loop=now=>{
+    if(ps.length||!idle)ctx.clearRect(0,0,1280,720);idle=!ps.length;
+    for(let i=ps.length-1;i>=0;i--){const p=ps[i],t=(now-p.t0)/p.life;if(t>=1){ps.splice(i,1);continue}
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.01;
+      const k=t<.2?t/.2:1-(t-.2)/.8,r=p.r*k*(1+.15*Math.sin(now*.012+p.ph));
+      ctx.globalAlpha=.9;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,r),0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+// 글자를 한 자씩 튀어 오르게 넣음
+function popLine(el,text,{d=380,gap=42,base=520}={}){
+  el.innerHTML=[...text].map(ch=>ch===' '?'<span class="sp"></span>':`<span class="ch">${ch}</span>`).join('');
+  const chs=[...el.querySelectorAll('.ch')];
+  chs.forEach((c,k)=>{
+    anim(c,[{opacity:0,transform:'translateY(46px) scale(.4) rotate(-14deg)'},{opacity:1,transform:'translateY(-10px) scale(1.14) rotate(3deg)',offset:.6},{opacity:1,transform:'none'}],{d,delay:k*gap,e:'ease-out',fill:'forwards'});
+    setTimeout(()=>tone(base+k*22,.06,'triangle',.05),k*gap/sp());
+  });
+  return sleep(chs.length*gap+d);
+}
+async function showResult(){
+  setState('result');endIdx=0;ST.inEnding=true;trailGrade='all';
+  const me={orig:ST.orig||ST.grades.slice(),fin:ST.grades.slice()};me.a=scoreOf(me.orig);me.b=scoreOf(me.fin);me.jp=!!ST.jackpot;
+  const people=Array.from({length:PEOPLE-1},simulatePerson);people.push({...me,me:true});
+  ST.result={me:{a:+me.a.toFixed(1),b:+me.b.toFixed(1)},people:people.map(p=>[+p.a.toFixed(1),+p.b.toFixed(1)])};
+  // ---- 화면 준비 ----
+  $('#rTrack').style.transform='translateY(0px)';
+  const cap=$('#endCap');cap.src=ASSET.capsuleEnding;
+  $('#lineCap .c-top').src=$('#lineCap .c-bot').src=ASSET.capsuleEnding;
+  const chs=buildLogo($('#sTitle .logo'),LOGO_END,'end');
+  resEl.querySelector('h1.ph small').textContent='0세부터 65세까지';
+  $('#rCards').innerHTML=EL.map((e,i)=>{const g=me.fin[i],turn=ST.turn&&ST.turn.i===i;
+    return `<div class="rcard${turn?' turn':''}">${turn?`<span class="was">★ ${MEDAL[ST.turn.from]} → ${MEDAL[g]}</span>`:''}
+      <img src="${ASSET.object(i,g)}" alt="" onerror="this.style.visibility='hidden'">
+      ${medalHTML(g,turn)}<div class="lab">${e.name}<span>${e.age}세</span></div></div>`}).join('');
+  buildRadar();$('#rScore .v span').textContent='0';$('#rScore .sub').textContent='';
+  $('#rAxis').innerHTML=[30,40,50,60,70,80,90,100].map(v=>`<span class="tk" style="left:${(v-30)/70*100}%">${v}</span>`).join('');
+  [...$('#rDist').querySelectorAll('.dot')].forEach(d=>d.remove());
+  const ht=await halftoneIn();
+  resEl.classList.add('on');
+  await unwhite();
+
+  // ---- 0) 하프톤 전환 → 타이틀 ----
+  setState('end-title');
+  sfx('wipeIn');
+  await ht.play();
+  ht.cv.style.opacity=0;
+  // 입체 글자가 한 자씩 아래에서 통 튀어 오름
+  chs.forEach((c,k)=>anim(c,[{opacity:0,transform:'translateY(150px) scale(.55) rotate(-10deg)'},{opacity:1,transform:'translateY(-14px) scale(1.06) rotate(3deg)',offset:.7},{opacity:1,transform:'none'}],{d:640,delay:k*55,e:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'}));
+  setTimeout(()=>sfx('pop'),200/sp());
+  await sleep(chs.length*55+260);
+  $('#tScript text').animate([{strokeDashoffset:1800,fillOpacity:0},{strokeDashoffset:0,fillOpacity:0,offset:.72},{strokeDashoffset:0,fillOpacity:1}],{duration:1500/sp(),easing:'ease-in-out',fill:'forwards'});
+  await sleep(500);
+  sfx('whoosh');
+  await anim(cap,[{opacity:1,transform:'translateY(460px) rotate(-40deg) scale(.7)'},{opacity:1,transform:'translateY(-34px) rotate(8deg) scale(1.05)',offset:.7},{opacity:1,transform:'none'}],{d:1050,e:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
+  cap.getAnimations().forEach(x=>x.cancel());cap.style.opacity=1;cap.classList.add('idle');sfx('bounce');
+  burst(757,415,{n:18,chars:['★','✦','●'],colors:['var(--c-butter)','var(--c-mint)','var(--c-lavender)','#fff'],dist:[160,300]});
+  anim($('#tSub'),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{d:500,fill:'forwards'});
+  await waitDown();
+
+  // ---- 1) 인생 프로필 ----  (캡슐은 페이지보다 빨리 위로 빠져나감)
+  cap.classList.remove('idle');anim(cap,[{transform:'none'},{transform:'translateY(-320px) rotate(-30deg)'}],{d:950,e:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+  await goSec(1);setState('end-profile');
+  const cards=[...$('#rCards').children];
+  for(const c of cards){sfx('pop');anim(c,[{opacity:0,transform:'perspective(700px) rotateY(-90deg) scale(.9)'},{opacity:1,transform:'perspective(700px) rotateY(12deg) scale(1.03)',offset:.65},{opacity:1,transform:'none'}],{d:520,e:'ease-out',fill:'forwards'});await sleep(160)}
+  await sleep(300);
+  const R=112,o=radarPts(me.orig,R),f=radarPts(me.fin,R),fin=$('#rdFin'),org=$('#rdOrig');
+  await tween(700,t=>fin.setAttribute('points',ptsStr(o.map(p=>p.map(n=>n*t)))));
+  if(me.jp){
+    org.setAttribute('points',ptsStr(o));org.setAttribute('opacity',1);sfx('rv_mid');
+    await tween(700,t=>fin.setAttribute('points',ptsStr(o.map((p,i)=>[p[0]+(f[i][0]-p[0])*t,p[1]+(f[i][1]-p[1])*t]))));
+  }
+  const v=$('#rScore .v span'),sub=$('#rScore .sub');
+  const tick=setInterval(()=>tone(700+Math.random()*200,.03,'triangle',.04),70/sp());
+  await tween(1100,t=>{v.textContent=Math.round(me.a*t)});
+  if(me.jp&&me.b!==me.a){sub.innerHTML=`<b><i>★</i> 전환점</b> ${Math.round(me.a)} → ${Math.round(me.b)}`;await tween(700,t=>{v.textContent=Math.round(me.a+(me.b-me.a)*t)})}
+  clearInterval(tick);v.textContent=Math.round(me.b);sfx('rv_high');
+  anim($('#rScore .v'),[{transform:'scale(1)'},{transform:'scale(1.22) rotate(-3deg)',offset:.4},{transform:'scale(.96)',offset:.75},{transform:'none'}],{d:600,e:'ease-out'});
+  burst(970,560,{n:16,chars:['★','✦'],colors:['var(--gold-2)','var(--c-pink)','#fff'],dist:[80,170]});
+  await sleep(300);
+  await waitDown();
+
+  // ---- 2) 그래프: 가상 인물 36명이 잭팟 전 → 후 점수로 이동 ----
+  await goSec(2);setState('end-graph');
+  const dist=$('#rDist'),W=dist.clientWidth-120,H=dist.clientHeight,axisY=H-52;
+  const X=s=>60+(clamp(s,30,100)-30)/70*W;
+  const layout=key=>{const stack={},pos=new Map();
+    // 같은 점수는 한 줄에 5개씩(가운데 → 좌우로) 위로 쌓음. 점수 간격이 약 86px라 옆 점수와 겹치지 않음
+    people.filter(p=>!p.me).concat(people.filter(p=>p.me)).forEach(p=>{const s=Math.round(p[key]*10)/10,k=(stack[s]=(stack[s]||0)+1)-1;
+      pos.set(p,[X(p[key])+[0,-13,13,-26,26][k%5],axisY-12-Math.floor(k/5)*13])});return pos};
+  const pa=layout('a'),pb=layout('b');
+  const band=$('#rBand');Object.assign(band.style,{left:X(BAND[0])+'px',width:(X(BAND[1])-X(BAND[0]))+'px'});
+  const capt=$('#resP2 h2 span');capt.textContent='· 잭팟 전';
+  const dots=people.map(p=>{const d=document.createElement('div');d.className='dot'+(p.me?' me':'');const [x,y]=pa.get(p);d.style.left=x+'px';d.style.top=y+'px';dist.appendChild(d);return d});
+  const tag=$('#meTag');
+  dots.forEach((d,k)=>anim(d,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.3)',offset:.7},{opacity:1,transform:'scale(1)'}],{d:340,delay:k*6,e:'ease-out',fill:'forwards'}));
+  await sleep(PEOPLE*6+340);
+  {const [x,y]=pa.get(people[PEOPLE-1]);Object.assign(tag.style,{left:x+'px',top:y+'px'});anim(tag,[{opacity:0},{opacity:1}],{d:250,fill:'forwards'})}
+  await sleep(700);
+  capt.textContent='· 잭팟 후';sfx('whoosh');
+  await Promise.all(people.map((p,k)=>{const [x0,y0]=pa.get(p),[x1,y1]=pb.get(p),d=dots[k];if(p.jp&&!p.me)d.classList.add('jp');
+    return anim(d,[{left:x0+'px',top:y0+'px'},{left:x1+'px',top:y1+'px'}],{d:1500,e:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}).concat([
+    (()=>{const [x0,y0]=pa.get(people[PEOPLE-1]),[x1,y1]=pb.get(people[PEOPLE-1]);return anim(tag,[{left:x0+'px',top:y0+'px',opacity:1},{left:x1+'px',top:y1+'px',opacity:1}],{d:1500,e:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})})()]));
+  await anim(band,[{opacity:0},{opacity:1}],{d:400,fill:'forwards'});
+  ST.result.inBand={before:people.filter(p=>p.a>=BAND[0]&&p.a<=BAND[1]).length,after:people.filter(p=>p.b>=BAND[0]&&p.b<=BAND[1]).length};
+  await sleep(400);
+  await waitDown();
+
+  // ---- 3) 문구1: 검은 화면에 복숭아색 글자 → 다 나오자마자 캡슐이 떨어짐 ----
+  await goSec(3,800);setState('end-line1');
+  await sleep(80);
+  await popLine($('#sLine1 .lineTxt'),END_LINES[0],{base:420});
+  await sleep(220);
+
+  // ---- 4) 문구2: 무지개 캡슐이 떨어져 열리고 → 복숭아빛이 퍼지며 캡슐들이 쏟아져 화면을 채움 → 카드에 문구 ----
+  setState('end-line2');
+  const lc=$('#lineCap'),top=lc.querySelector('.c-top'),bot=lc.querySelector('.c-bot');
+  anim($('#sLine1 .lineTxt'),[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-40px) scale(.96)'}],{d:420,delay:200,fill:'forwards'});
+  sfx('drop');
+  await anim(lc,[{opacity:1,transform:'translateY(-620px) rotate(-120deg) scale(.7)'},{opacity:1,transform:'translateY(18px) rotate(6deg) scale(1.06,.92)',offset:.72},{opacity:1,transform:'translateY(-14px) scale(.97,1.04)',offset:.86},{opacity:1,transform:'none'}],{d:680,e:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
+  sfx('bounce');
+  await anim(lc,[{transform:'none'},{transform:'rotate(-9deg)'},{transform:'rotate(7deg)'},{transform:'none'}],{d:260,e:'ease-in-out'});
+  sfx('crack2');await sleep(40);sfx('open');
+  anim(top,[{transform:'none',opacity:1},{transform:'translate(-6%,-70%) rotate(-38deg)',opacity:1,offset:.6},{transform:'translate(-10%,-110%) rotate(-50deg)',opacity:0}],{d:800,e:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
+  anim(bot,[{transform:'none',opacity:1},{transform:'translate(4%,40%) rotate(10deg)',opacity:0}],{d:700,e:'ease-in',delay:80,fill:'forwards'});
+  burst(640,360,{n:30,chars:['★','✦','●'],colors:['var(--c-butter)','var(--c-mint)','var(--c-lavender)','var(--c-pink)','#fff'],size:[12,28],dist:[160,360],dur:1100});
+  const flood=capsuleFlood();
+  await anim($('#sLine2'),[{clipPath:'circle(0px at 640px 360px)'},{clipPath:'circle(820px at 640px 360px)'}],{d:600,e:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
+  $('#sLine2').style.clipPath='circle(820px at 640px 360px)';
+  startTrail();
+  await sleep(450);
+  const l2=$('#sLine2 .lineTxt');
+  anim(l2,[{opacity:0,transform:'scale(.6) rotate(-6deg)'},{opacity:1,transform:'scale(1.06) rotate(1.5deg)',offset:.65},{opacity:1,transform:'rotate(-1.5deg)'}],{d:520,e:'ease-out',fill:'forwards'});
+  sfx('pop');
+  await popLine(l2,END_LINES[1],{gap:40,base:520});
+  [392,523,659,784].forEach((fq,k)=>tone(fq,.6,'sine',.08,k*.18));
+  confetti(70);
+  await flood;await sleep(200);
+  const rp=$('#replay');rp.style.pointerEvents='auto';anim(rp,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{d:450,fill:'forwards'});
+  rp.onclick=()=>location.reload();
+  setState('done');
+}
+
+/* ================= LIFE RANDOM 입체 글자 로고 (피그마 벡터를 그대로 옮김) ================= */
+// 글자 모양(viewBox 크기 · 경로). 색과 입체감(안쪽 밝은/어두운 그림자 + 바닥 그림자)은 LOGO_FX의 SVG 필터로 입힘
+const LOGO_D={
+  L:[170,155,'M6.245 31.148C3.509 24.982 3.274 19.39 5.54 14.372C7.881 9.162 12.068 5.218 18.1 2.541C24.401-.255 30.202-.744 35.502 1.076C40.743 2.762 44.732 6.688 47.469 12.855L85.483 98.519C86.614 101.066 88.087 102.578 89.904 103.056C91.661 103.399 93.694 102.016 96.004 98.905C100.982 92.042 105.579 86.312 109.796 81.712C113.954 76.979 119.183 73.215 125.484 70.418C134.197 66.552 141.778 65.916 148.224 68.51C154.671 71.105 159.53 76.089 162.802 83.462C166.312 91.372 166.606 98.543 163.684 104.974C160.895 111.346 154.273 116.852 143.816 121.493L102.392 139.875C93.544 143.802 85.724 146.068 78.934 146.675C72.083 147.148 65.897 145.32 60.374 141.192C54.986 137.004 49.971 129.682 45.331 119.225L6.245 31.148Z'],
+  I:[85,166,'M62.633 156.199C56.133 157.941 50.305 157.382 45.147 154.524C39.99 151.666 36.597 147.199 34.969 141.123L4.928 29.007C3.262 22.791 3.839 17.033 6.66 11.734C9.621 6.397 14.423 2.839 21.063 1.06C28.128-.833 34.206-.19 39.298 2.988C44.494 5.988 47.905 10.526 49.533 16.601L79.688 129.141C81.316 135.216 80.47 140.819 77.15 145.949C73.971 151.041 69.132 154.457 62.633 156.199Z'],
+  F:[130,173,'M38.564 164.059C31.413 164.55 25.587 162.97 21.084 159.32C16.728 155.659 14.29 150.035 13.77 142.447L11.654 111.581C10.593 96.112 12.123 84.205 16.242 75.858C20.362 67.512 25.877 61.342 32.788 57.349L31.408 53.265L27.687 53.52C20.974 53.981 15.502 52.23 11.272 48.268C7.178 44.15 4.802 38.375 4.146 30.942C3.5 23.655 4.997 17.688 8.637 13.04C12.423 8.381 17.673 5.822 24.386 5.362L101.001.11C116.616-.961 124.924 5.801 125.924 20.394C126.374 26.961 124.837 32.345 121.313 36.545C117.789 40.746 112.014 43.121 103.987 43.671L61.302 46.597C55.902 46.968 53.417 50.29 53.848 56.565L54.928 72.326C61.657 69.959 68.658 67.28 75.93 64.289C83.203 61.298 90.268 59.567 97.127 59.097C104.424 58.597 110.168 60.036 114.358 63.414C118.684 66.636 121.097 71.896 121.598 79.192C122.088 86.343 120.415 91.883 116.579 95.811C112.879 99.584 107.385 101.793 100.099 102.439C93.25 103.055 85.951 102.456 78.202 100.641C70.59 98.671 63.289 96.972 56.3 95.545L59.082 139.34C59.602 146.929 57.955 152.833 54.139 157.054C50.468 161.264 45.277 163.599 38.564 164.059Z'],
+  E:[163,179,'M94.045 166.94C87.103 168.8 80.274 169.947 73.557 170.38C66.982 170.775 60.812 169.847 55.046 167.596C49.384 165.165 44.225 160.929 39.57 154.888C35.018 148.668 31.243 139.962 28.244 128.77C25.549 118.711 24.579 109.709 25.335 101.763C26.091 93.816 27.741 87.225 30.285 81.988C32.972 76.712 35.74 73.162 38.591 71.335L36.447 67.582L32.834 68.55C26.318 70.296 20.596 69.627 15.67 66.544C10.848 63.281 7.398 58.056 5.32 50.869C3.281 43.823 3.604 37.663 6.29 32.388C9.118 27.075 13.791 23.545 20.307 21.799L96.596 1.358C111.755-2.704 121.232 2.348 125.028 16.515C126.736 22.89 126.261 28.484 123.603 33.296C120.944 38.108 115.719 41.558 107.927 43.646L63.939 55.432C58.697 56.837 56.893 60.585 58.525 66.677L62.795 82.615C69.461 79.158 76.335 75.343 83.415 71.168C90.638 66.955 97.72 63.918 104.662 62.058C111.32 60.274 116.677 60.433 120.733 62.535C124.892 64.458 127.636 67.898 128.964 72.856C130.331 77.956 129.713 82.45 127.11 86.336C124.611 90.042 120.051 92.858 113.43 94.784C106.527 96.786 98.894 97.768 90.533 97.731C82.172 97.694 74.241 97.845 66.74 98.184L74.199 126.022C74.92 128.714 76.141 130.437 77.861 131.19C79.685 131.765 81.98 130.694 84.745 127.979C90.727 121.973 96.796 116.855 102.951 112.624C109.068 108.252 115.384 105.193 121.901 103.447C131.11 100.979 138.697 101.528 144.662 105.092C150.77 108.618 154.867 114.277 156.955 122.069C159.195 130.427 158.372 137.556 154.487 143.456C150.743 149.318 143.275 153.749 132.083 156.748L94.045 166.94Z'],
+  R:[152,186,'M115.454 177.072C107.636 176.539 101.62 173.772 97.405 168.772C93.201 163.616 91.204 157.196 91.413 149.513C91.694 136.179 88.972 126.568 83.247 120.68C77.689 114.646 69.906 111.288 59.899 110.605L55.208 110.286L52.65 147.812C52.095 155.943 49.485 161.97 44.819 165.894C40.153 169.817 34.224 171.533 27.031 171.043C19.37 170.521 13.494 167.999 9.403 163.479C5.313 158.959 3.545 152.633 4.099 144.502L6.354 111.432C7.484 94.857 10.766 82.435 16.199 74.166C21.789 65.907 28.543 60.163 36.461 56.932L35.592 52.396L31.839 52.14C24.647 51.65 19.094 48.993 15.181 44.171C11.436 39.203 9.678 32.721 9.909 24.725C10.286 16.897 12.829 10.708 17.537 6.159C22.246 1.61 28.197-.419 35.389.072L95.198 4.149C111.928 5.29 125.177 10.278 134.942 19.112C144.708 27.947 148.983 41.276 147.767 59.102C147.138 68.327 145.047 75.96 141.493 82.002C137.95 87.887 133.643 92.306 128.572 95.259C123.501 98.212 118.286 99.82 112.927 100.083L112.719 103.132C122.254 106.138 129.877 111.842 135.587 120.243C141.454 128.654 143.93 139.584 143.013 153.031C142.426 161.631 139.639 167.96 134.649 172.018C129.827 175.931 123.429 177.615 115.454 177.072ZM56.482 74.321C56.248 77.76 56.719 80.07 57.895 81.25C59.071 82.43 61.379 83.137 64.819 83.372L86.866 84.875C93.433 85.323 98.304 84.162 101.477 81.394C104.651 78.626 106.419 74.583 106.781 69.267C107.154 63.794 105.957 59.471 103.188 56.298C100.42 53.124 95.752 51.314 89.185 50.866L67.138 49.363C63.698 49.128 61.321 49.438 60.006 50.29C58.691 51.143 57.911 53.368 57.666 56.964L56.482 74.321Z'],
+  A:[166,187,'M30.056 178.981C19.44 178.845 12.04 175.029 7.855 167.532C3.649 159.88 2.885 149.624 5.562 136.764L24.41 45.224C26.106 36.768 28.348 29.424 31.137 23.192C34.081 16.938 38.059 11.888 43.071 8.042C48.239 4.175 54.938 1.681 63.168.559C75.591-1.133 85.374 1.014 92.517 7.001C99.814 12.967 106.385 21.72 112.227 33.262L154.641 116.456C160.66 128.132 162.822 138.197 161.127 146.653C159.566 154.933 153.611 160.568 143.263 163.56C134.87 165.81 127.279 165.816 120.489 163.578C113.854 161.318 109.44 156.779 107.245 149.96C105.679 145.428 104.995 141.567 105.193 138.376C105.546 135.165 105.907 132.585 106.274 130.637C106.528 129.02 106.327 127.545 105.671 126.211C105.149 124.7 103.879 124.083 101.86 124.358L58.534 130.26C56.515 130.535 55.378 131.48 55.124 133.097C55.004 134.537 55.36 135.991 56.193 137.459C57.068 139.238 58.027 141.638 59.072 144.659C60.116 147.68 60.567 151.573 60.425 156.338C60.135 163.495 57.173 169.039 51.54 172.97C45.906 176.901 38.745 178.904 30.056 178.981ZM92.992 92.349L75.707 56.031C75.185 54.52 74.483 53.43 73.6 52.759C72.852 51.912 71.702 51.594 70.149 51.806C68.596 52.017 67.495 52.642 66.845 53.679C66.33 54.54 65.945 55.779 65.691 57.395L58.983 96.982L92.992 92.349Z'],
+  N:[153,175,'M24.729 159.728C17.414 159.213 12.014 156.553 8.53 151.75C5.045 146.946 3.571 140.741 4.107 133.133L11.359 30.208C11.895 22.6 13.717 16.553 16.827 12.068C20.093 7.446 24.071 4.197 28.761 2.322C33.598.457 38.723-.284 44.136.097C52.183.664 58.836 3.265 64.097 7.899C69.357 12.534 73.148 20.299 75.468 31.196L93.464 113.845L96.975 114.092L102.912 29.821C103.458 22.067 105.861 16.135 110.121 12.024C114.39 7.767 120.183 5.896 127.498 6.411C135.106 6.947 140.579 9.612 143.917 14.405C147.412 19.062 148.886 25.268 148.34 33.022L141.351 132.216C140.485 144.506 137.139 153.386 131.314 158.856C125.488 164.327 117.674 166.717 107.872 166.027C97.923 165.326 90.355 162.146 85.166 156.487C79.978 150.829 76.281 142.776 74.077 132.328L62.253 77.903C62.063 76.419 61.571 75.061 60.775 73.829C60.136 72.461 59.159 71.73 57.842 71.637C56.233 71.524 55.089 72.105 54.411 73.381C53.743 74.51 53.358 75.806 53.255 77.269L49.096 136.302C48.56 143.91 46.23 149.848 42.107 154.115C37.983 158.383 32.191 160.254 24.729 159.728Z'],
+  D:[170,183,'M59.968 4.065C77.983-.762 93.58-1.29 106.759 2.48C120.049 6.058 131.082 13.324 139.858 24.277C148.745 35.038 155.46 48.897 160.003 65.852C167.629 94.312 167.096 116.846 158.403 133.453C149.711 150.061 132.724 161.752 107.442 168.526L97.451 171.203C90.033 173.191 82.942 174.279 76.179 174.469C69.415 174.659 63.083 173.435 57.184 170.797C51.245 168.008 45.939 163.345 41.267 156.808C36.595 150.272 32.718 141.251 29.635 129.746C26.755 118.998 25.699 109.302 26.466 100.659C27.384 91.976 29.258 84.74 32.088 78.952C34.918 73.164 37.856 69.294 40.903 67.342L38.611 63.332L34.751 64.366C27.787 66.232 21.674 65.518 16.41 62.223C11.257 58.736 7.591 53.228 5.411 45.699C3.231 38.171 3.577 31.588 6.447 25.951C9.429 20.122 14.401 16.275 21.365 14.409L59.968 4.065ZM72.216 115.173C73.068 118.352 74.337 120.364 76.024 121.21C77.862 122.016 80.22 122.033 83.096 121.262L95.358 117.977C103.079 115.908 108.612 112.64 111.959 108.174C115.305 103.708 117.121 98.678 117.407 93.085C117.804 87.3 117.212 81.455 115.63 75.551C114.048 69.647 111.618 64.214 108.341 59.25C105.216 54.247 101.067 50.572 95.896 48.226C90.724 45.88 84.278 45.741 76.557 47.81L64.295 51.095C61.419 51.866 59.406 53.136 58.257 54.904C57.219 56.48 57.146 58.933 58.039 62.264L72.216 115.173Z'],
+  O:[164,182,'M81.814 173.26C65.045 173.26 50.861 169.577 39.263 162.211C27.666 154.844 18.889 144.657 12.933 131.649C6.978 118.641 4 103.674 4 86.747C4 69.978 6.978 55.089 12.933 42.081C18.889 28.916 27.666 18.65 39.263 11.284C50.861 3.761 65.045 0 81.814 0C98.584 0 112.689 3.761 124.13 11.284C135.727 18.65 144.504 28.916 150.46 42.081C156.415 55.089 159.393 69.978 159.393 86.747C159.393 103.674 156.415 118.641 150.46 131.649C144.504 144.657 135.727 154.844 124.13 162.211C112.689 169.577 98.584 173.26 81.814 173.26ZM33.621 82.986C33.621 87.845 34.797 92.468 37.147 96.856C39.498 101.088 44.122 104.536 51.018 107.2C57.914 109.708 68.179 110.961 81.814 110.961C95.449 110.961 105.636 109.708 112.375 107.2C119.271 104.536 123.895 101.088 126.246 96.856C128.596 92.468 129.772 87.845 129.772 82.986C129.772 77.971 128.596 73.504 126.246 69.586C123.895 65.511 119.271 62.298 112.375 59.947C105.636 57.44 95.449 56.186 81.814 56.186C68.179 56.186 57.914 57.44 51.018 59.947C44.122 62.298 39.498 65.511 37.147 69.586C34.797 73.504 33.621 77.971 33.621 82.986Z'],
+  M:[201,195,'M20.531 153.756C13.164 151.782 8.299 148.125 5.934 142.784C3.569 137.443 3.373 131.089 5.347 123.723L31.881 24.696C34.766 13.929 39.796 6.774 46.971 3.23C54.288-.276 62.055-.928 70.271 1.274C78.063 3.362 83.967 7.677 87.984 14.22C92.143 20.8 94.017 29.957 93.606 41.691L90.878 118.171L96.404 119.651L132.281 52.054C137.792 41.687 143.994 34.693 150.885 31.074C157.919 27.492 165.331 26.745 173.123 28.833C181.34 31.035 187.669 35.464 192.111 42.12C196.695 48.815 197.544 57.545 194.659 68.312L168.125 167.339C166.151 174.706 162.734 180.091 157.874 183.496C153.155 186.939 147.113 187.673 139.746 185.699C132.662 183.801 127.796 180.144 125.148 174.727C122.5 169.311 122.163 162.919 124.137 155.552L139.453 98.389C139.833 96.972 139.962 95.64 139.841 94.393C139.899 93.042 139.149 92.158 137.591 91.74C136.316 91.398 135.224 91.789 134.316 92.912C133.445 93.894 132.679 95.055 132.016 96.396L109.592 147.783C107.044 153.326 104.492 158.032 101.936 161.903C99.561 165.67 96.652 168.307 93.212 169.814C89.809 171.18 85.416 171.142 80.032 169.699C74.791 168.295 70.967 166.131 68.561 163.209C66.335 160.183 65.064 156.426 64.748 151.938C64.612 147.347 64.897 142.033 65.604 135.996L71.665 80.225C71.903 78.77 71.89 77.4 71.627 76.115C71.402 74.688 70.581 73.785 69.165 73.405C67.748 73.026 66.656 73.417 65.89 74.578C65.161 75.597 64.607 76.815 64.227 78.232L48.91 135.395C46.936 142.762 43.449 148.129 38.447 151.496C33.587 154.901 27.615 155.654 20.531 153.756Z'],
+};
+// 색 묶음: 바탕색 · 안쪽 밝은 그림자(색, dx, dy, 흐림) · 안쪽 어두운 그림자(색, dx, dy, 흐림)
+const LOGO_FX={
+  c:['#f8e4d1',['#fdeede',2,5,5],['#cc9673',-1,-3,3]],      // 크림
+  p:['#feb09d',['#ffefe6',2,4,6],['#c14e3b',-1,-3,3.5]],    // 복숭아(시작 화면)
+  y:['#fcd577',['#fff2c7',2.2,5.5,5.5],['#dfa416',-1.1,-3.3,3.3]],
+  m:['#b2f0d3',['#e8fff4',2.2,4.4,11],['#5e8a75',-1.1,-3.3,5.5]]};
+// [글자, x, y, 너비, 높이, 색] — 그리는 순서(아래→위)는 피그마 레이어 순서. 애니메이션 순서는 LIFE RANDOM 글자 순
+const LOGO_END={drop:['#db8a75',0,4],items:[['M',728,165,200,195,'c'],['E',324,60,162,178,'c'],['F',220,65,130,172,'m'],['I',163,79,84,165,'y'],['O',609,135,163,181,'m'],['D',477,184,169,182,'y'],['N',376,243,152,174,'c'],['A',248,209,166,187,'m'],['L',53,122,170,155,'c'],['R',138,249,152,185,'y']]};
+// 시작 화면: 스테이지 좌표에서 #iScreen 왼쪽 위(270,110)를 뺀 값
+const LOGO_INTRO={drop:['#be9883',1,2],items:[['M',564,115,139,135,'p'],['E',191,35,106,116,'p'],['F',125,46,86,113,'m'],['I',88,55,57,108,'y'],['O',486,134,107,119,'m'],['D',397,113,111,119,'y'],['N',324,136,106,121,'p'],['A',248,138,109,122,'m'],['L',18,82,111,101,'p'],['R',169,133,100,121,'y']]};
+const LOGO_ORDER='LIFERANDOM';
+function buildLogo(host,lay,id){
+  const fx=Object.entries(LOGO_FX).map(([k,[,hi,lo]])=>{
+    const inner=(c,n)=>`<feOffset in="SourceAlpha" dx="${c[1]}" dy="${c[2]}"/><feGaussianBlur stdDeviation="${c[3]}" result="${n}b"/><feComposite in="SourceAlpha" in2="${n}b" operator="arithmetic" k2="1" k3="-1" result="${n}m"/><feFlood flood-color="${c[0]}"/><feComposite in2="${n}m" operator="in" result="${n}"/>`;
+    return `<filter id="lg-${id}-${k}" x="-15%" y="-15%" width="130%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dx="${lay.drop[1]}" dy="${lay.drop[2]}" result="db"/><feFlood flood-color="${lay.drop[0]}"/><feComposite in2="db" operator="in" result="d"/>${inner(hi,'h')}${inner(lo,'l')}<feMerge><feMergeNode in="d"/><feMergeNode in="SourceGraphic"/><feMergeNode in="h"/><feMergeNode in="l"/></feMerge></filter>`}).join('');
+  host.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs>${fx}</defs></svg>`+lay.items.map(([ch,x,y,w,h,c])=>{const [vw,vh,d]=LOGO_D[ch],k=LOGO_ORDER.indexOf(ch);
+    return `<svg class="lg" data-k="${k}" style="--k:${k};left:${x}px;top:${y}px;width:${w}px;height:${h}px" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none"><path d="${d}" fill="${LOGO_FX[c][0]}" filter="url(#lg-${id}-${c})"/></svg>`}).join('');
+  return [...host.querySelectorAll('.lg')].sort((a,b)=>a.dataset.k-b.dataset.k);
+}
+
+/* ================= 흐름 ================= */
+/* ================= HOW TO PLAY: 화면 요소를 가리키는 말풍선 ================= */
+const tipEl=$('#tip'),tipRing=$('#tipRing');
+// 요소의 스테이지 좌표(가운데)와 크기
+function boxOf(el){const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return {x:(r.left-s.left+r.width/2)/K,y:(r.top-s.top+r.height/2)/K,w:r.width/K,h:r.height/K}}
+// side: 말풍선이 대상의 어느 쪽에 놓이는지. next=true면 "다음" 버튼을 누를 때까지 기다림
+function showTip({x=640,y=330,side='left',text,label='HOW TO PLAY',ring=0,ringAt=null,next=false,big=''}){
+  tipEl.dataset.side=side;tipEl.style.removeProperty('--tail');
+  tipEl.innerHTML=`<span class="lab">${label}</span>${big?`<span class="big">${big}</span>`:''}${text.replace(/\n/g,'<br>')}${next?'<button class="nx">다음 ▶</button>':''}`;
+  const G=24,pos={left:[x-G,y,'-100% -50%'],right:[x+G,y,'0 -50%'],top:[x,y-G,'-50% -100%'],bottom:[x,y+G,'-50% 0'],center:[x,y,'-50% -50%']}[side];
+  Object.assign(tipEl.style,{left:pos[0]+'px',top:pos[1]+'px',translate:pos[2]});
+  // 화면 밖으로 나가면 안쪽으로 밀고, 아래쪽 꼬리는 대상 쪽에 맞춤
+  const w=tipEl.offsetWidth;if(side==='bottom'||side==='top'){const L=clamp(x-w/2,16,1264-w);tipEl.style.left=(L+w/2)+'px';tipEl.style.setProperty('--tail',(x-L)+'px')}
+  tipEl.style.pointerEvents=next?'auto':'none';tipEl.getAnimations().forEach(a=>a.cancel());
+  anim(tipEl,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1.05)',offset:.65},{opacity:1,transform:'none'}],{d:380,e:'ease-out',fill:'forwards'});
+  sfx('pop');
+  if(ring){const [rx,ry]=ringAt||[x,y];Object.assign(tipRing.style,{left:rx+'px',top:ry+'px',width:ring+'px',height:ring+'px'});tipRing.style.opacity=1;tipRing.classList.add('on')}else hideRing();
+  ST.tip=text;
+  if(!next)return Promise.resolve();
+  return new Promise(res=>{const b=tipEl.querySelector('.nx');const k=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+    const go=()=>{document.removeEventListener('keydown',k);sfx('select');res()};b.onclick=go;document.addEventListener('keydown',k)});
+}
+function hideRing(){tipRing.classList.remove('on');tipRing.style.opacity=0}
+function hideTip(){hideRing();ST.tip='';tipEl.style.pointerEvents='none';
+  if(+getComputedStyle(tipEl).opacity>0)anim(tipEl,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.85)'}],{d:200,fill:'forwards'})}
+// 첫 단계 시작 전: 게임 소개 → 계량기 → 메달
+async function tutorialIntro(){
+  setState('tutorial');
+  await showTip({side:'center',big:'HOW TO PLAY',text:'캡슐 머신으로 0세부터 65세까지\n여섯 번의 인생 캡슐을 뽑아요.',next:true});
+  const gp=boxOf($('#gPivot'));
+  await showTip({x:gp.x+92,y:gp.y-24,side:'right',text:'계량기 바늘이 지금 나이를 가리켜요.\n나이가 많아질수록 오른쪽으로 가요.',ring:140,ringAt:[gp.x,gp.y-28],next:true});
+  const bd=boxOf($('#badges'));
+  await showTip({x:bd.x,y:bd.y+bd.h/2,side:'bottom',text:'뽑은 결과는 여기 메달로 모여요.\n상 A · 중 B · 하 C',next:true});
+  hideTip();
+}
+
+// 지루함 줄이기: 두 번째 단계부터 머신·캡슐 연출만 2배속(조작은 매번 직접. 영상·말풍선·장면·잭팟은 원래 속도)
+const FAST_FROM=1, FAST_BOOST=2;
+async function stageFlow(i){
+  ST.stage=i;hud(i);setGauge(i);
+  const g=ST.grades[i],tut=i===0;   // 첫 단계는 하단 안내 대신 HOW TO PLAY 말풍선
+  BOOST=i>=FAST_FROM?FAST_BOOST:1;
+  await ageTitle(i);
+  if(tut)await tutorialIntro();
+  const drawP=waitDraw();
+  if(tut){hint('');const kb=boxOf($('#knob'));showTip({x:kb.x-kb.w*.72-8,y:kb.y,side:'left',text:'손잡이를 잡고\n한 바퀴 빙글 돌려 보세요!',ring:kb.w*1.45,ringAt:[kb.x,kb.y]})}
+  const manual=await drawP;if(tut)hideTip();
+  await turnKnob(manual);
+  const caps=await dispense();
+  const pickP=waitPick(caps);
+  if(tut){hint('');showTip({x:640,y:CAP_POS[1][1]-CAP_BALL/2-12,side:'top',text:'세 캡슐 중 하나를 골라요.\n무엇이 나올지는 열어 봐야 알아요!'})}
+  const k=await pickP;if(tut)hideTip();
+  ST.picks[i]={choice:k,grade:g};
+  preloadStory(i,g);loadImg(ASSET.object(i,g));   // 열 때 기다리지 않도록 물건 이미지도 미리 받음
+  await revealPick(caps,k,g);
+  const openP=waitOpen(caps[k]);
+  if(tut){hint('');showTip({x:CAP_CENTER[0]+CAP_BALL*CAP_ZOOM/2+6,y:CAP_CENTER[1],side:'right',text:'캡슐을 눌러서\n열어 봐요!'})}
+  await openP;if(tut)hideTip();
+  await openCapsule(caps[k],i,g);
+  capLayer.innerHTML='';
+  BOOST=1;
+  await whiteout();
+  ST.video=await playStory(i,g);
+  await showResultScene(i,g);
+}
+function chooseSex(){
+  const intro=$('#intro');
+  if(PARAM.sex){intro.classList.add('off');return Promise.resolve(PARAM.sex)}
+  setState('intro');
+  intro.style.setProperty('--intro-bg',`url("${ASSET.introBg}")`);
+  buildLogo(intro.querySelector('#iTitle .logo'),LOGO_INTRO,'in');
+  const tStep=$('#iTitle'),pStep=$('#iPick'),start=$('#startBtn'),goTag=$('#goTag'),help=$('#iHelp'),btns=[...intro.querySelectorAll('.sex button')];
+  btns.forEach(b=>b.querySelector('img').src=ASSET.character(b.dataset.sex,'mid',10));
+  // 엔딩 타이틀처럼: 입체 글자가 한 자씩 위에서 통 떨어져 내려앉고 → 손글씨 Gacha가 그려지듯 나타남
+  {const chs=[...intro.querySelectorAll('#iTitle .lg')].sort((a,b)=>a.dataset.k-b.dataset.k);
+   // 물결 모션은 잠시 끄고, 글자가 아래에서 부드럽게 떠올라 살짝 넘쳤다가 자리 잡음 → 다 끝나면 물결을 처음(제자리)부터 다시 시작
+   tStep.classList.add('enter');
+   const ins=chs.map((c,k)=>anim(c,[{opacity:0,transform:'translateY(64px) scale(.86)'},{opacity:1,transform:'translateY(-7px) scale(1.02)',offset:.62},{opacity:1,transform:'none'}],{d:760,delay:250+k*60,e:'cubic-bezier(.22,1,.36,1)',fill:'both'}));
+   Promise.all(ins).then(()=>{chs.forEach(c=>c.getAnimations().forEach(a=>{if(!(a instanceof CSSAnimation))a.cancel()}));tStep.classList.remove('enter')});
+   setTimeout(()=>sfx('pop'),450);
+   intro.querySelector('#iTitle .gacha text').animate([{strokeDashoffset:640,fillOpacity:0},{strokeDashoffset:0,fillOpacity:0,offset:.72},{strokeDashoffset:0,fillOpacity:1}],{duration:1500,delay:250+chs.length*55+260,easing:'ease-in-out',fill:'forwards'});}
+  let step=0,busy=false,sex='',done=false;
+  // 스크롤(휠·스와이프·방향키)로 제목 ↔ 성별 선택 전환
+  const go=async to=>{
+    if(busy||done||to===step)return;busy=true;step=to;ac();sfx('whoosh');ST.introStep=to;
+    const out=to?tStep:pStep,inn=to?pStep:tStep,dir=to?-1:1;
+    inn.style.pointerEvents='auto';out.style.pointerEvents='none';
+    await Promise.all([anim(out,[{transform:'none',opacity:1},{transform:`translateY(${dir*70}px)`,opacity:0}],{d:380,e:'ease-in',fill:'forwards'}),
+      anim(inn,[{transform:`translateY(${-dir*70}px)`,opacity:0},{transform:'none',opacity:1}],{d:460,e:'cubic-bezier(.2,.8,.3,1.1)',delay:120,fill:'forwards'})]);
+    if(to)btns.forEach((b,k)=>anim(b,[{transform:'translateY(20px) scale(.9)'},{transform:'none'}],{d:380,delay:k*90,e:'cubic-bezier(.3,1.5,.5,1)'}));
+    busy=false;
+  };
+  const onWheel=e=>{if(Math.abs(e.deltaY)>12)go(e.deltaY>0?1:0)};
+  let ty=null;const onTs=e=>{ty=e.touches[0].clientY},onTe=e=>{if(ty==null)return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>30)go(d>0?1:0);ty=null};
+  const pick=b=>{sex=b.dataset.sex;btns.forEach(x=>x.classList.toggle('on',x===b));start.disabled=false;goTag.classList.add('on');help.textContent='노란 버튼을 눌러 시작!';ac();sfx('select')};
+  const onKey=e=>{
+    if(e.key==='ArrowDown'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(1)}
+    else if(e.key==='ArrowUp'||e.key==='PageUp')go(0);
+    else if(step===1&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))pick(btns[e.key==='ArrowLeft'?0:1]);
+    else if(e.key==='Enter'&&sex)start.click();
+  };
+  intro.addEventListener('wheel',onWheel,{passive:true});intro.addEventListener('touchstart',onTs,{passive:true});intro.addEventListener('touchend',onTe);
+  document.addEventListener('keydown',onKey);
+  $('#iScroll').onclick=()=>go(1);
+  btns.forEach(b=>b.onclick=()=>pick(b));
+  return new Promise(res=>{
+    start.onclick=async()=>{
+      if(!sex||done)return;done=true;ac();
+      // 노란 버튼이 쏙 눌렸다 튀어나옴 → 화면이 반짝이며 시작
+      start.classList.add('press');if(!playSnd('start'))sfx('clunk');goTag.classList.remove('on');
+      await sleep(140);start.classList.remove('press');sfx('pop');
+      burst(997,603,{n:14,chars:['★','✦','●'],colors:['var(--c-butter)','var(--c-pink)','var(--c-mint)','#fff'],dist:[60,150]});
+      intro.removeEventListener('wheel',onWheel);intro.removeEventListener('touchstart',onTs);intro.removeEventListener('touchend',onTe);document.removeEventListener('keydown',onKey);
+      await anim($('#iScreen'),[{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{d:300});
+      // 엔딩과 같은 하프톤 전환: 검은 화면에 파스텔 점이 퍼지며 물결 → 점이 커져 복숭아색으로 채움 → 점이 작아지며 게임 화면이 드러남
+      const w=halftone($('#wipe'));w.draw(0);w.cv.style.display='block';sfx('wipeIn');
+      await anim(w.cv,[{opacity:0},{opacity:1}],{d:280,fill:'forwards'});
+      await w.play();
+      intro.classList.add('off');sfx('wipeOut');
+      await w.reveal();w.cv.style.display='none';w.cv.getAnimations().forEach(a=>a.cancel());
+      res(sex);
+    };
+  });
+}
+async function main(){
+  $('#mImg').src=ASSET.machine;knob.style.backgroundImage=`url("${ASSET.knob}")`;
+  machine.style.transformOrigin='50% 85%';   // 흔들림 축: 머신 아래쪽
+  // 바늘: 파일이 있으면 이미지, 없으면 CSS 바늘
+  loadImg(ASSET.needle).then(ok=>{if(ok){needle.classList.add('img');needle.style.backgroundImage=`url("${ASSET.needle}")`}});
+  startAmbient();
+  buildPile();hud(-1);setGauge(-1,true);buildBadges();
+  await lightingReady;applyLighting('default');
+  ST.debugBg=(i,g)=>setBg(i,g);   // 테스트용: 배경·조명 강제 적용
+  ST.grades=EL.map((_,i)=>PARAM.grades[i]||rollGrade());
+  // 시연용(나만 적용): 65세는 하가 나오지 않고(중 4 : 상 3), 0~45세 5개 중 하는 정확히 DEMO_LOW개
+  if(!PARAM.grades.length){
+    const up=()=>Math.random()<4/7?'mid':'high';
+    if(ST.grades[JP_N]==='low')ST.grades[JP_N]=up();
+    const idx=[...Array(JP_N).keys()].sort(()=>Math.random()-.5),lowSet=new Set(idx.slice(0,DEMO_LOW));
+    for(let i=0;i<JP_N;i++){if(lowSet.has(i))ST.grades[i]='low';else if(ST.grades[i]==='low')ST.grades[i]=up()}
+    // 나는 잭팟 후 70점 이상: 하 2개(하나는 최소 중으로 오름)를 빼고 남은 4칸 중 상이 2개 이상이면 최소 13/18 = 72.2점
+    const rest=[...Array(JP_N+1).keys()].filter(i=>ST.grades[i]!=='low').sort(()=>Math.random()-.5);
+    while(rest.filter(i=>ST.grades[i]==='high').length<2){const i=rest.find(k=>ST.grades[k]==='mid');if(i==null)break;ST.grades[i]='high'}
+  }
+  // 시작 화면: 성별 선택 (?sex=m|f 이면 건너뜀)
+  CHAR.sex=await chooseSex();ST.sex=CHAR.sex;
+  await linesReady;
+  lever.style.backgroundImage=`url("${ASSET.lever}")`;
+  // 0~45세 5개 → 잭팟 판정 → 65세 → (6단계) 결과 화면
+  for(let i=0;i<JP_N;i++)await stageFlow(i);
+  await jackpotFlow();
+  await stageFlow(JP_N);
+  hint('');await whiteout();
+  await showResult();
+}
+startTrail();
+main();
+</script>
+</body>
+</html>
