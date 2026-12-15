@@ -10,4 +10,5 @@ UX미디어스튜디오 기말 프로젝트.
 - 기획·디자인·개발: 노윤아 (© 2026 노윤아. All rights reserved.)
 - 글꼴: 뚝딱감자체, 구미로맨스 — [눈누](https://noonnu.cc) 무료 폰트 / Jua, Pacifico — [Google Fonts](https://fonts.google.com) (SIL Open Font License)
 - 효과음: [뮤팟(MewPot)](https://www.mewpot.com)
+- 배경음악: YouTube 스튜디오 오디오 보관함
 - AI 이미지·영상(캐릭터, 오브젝트, 배경, 머신, 스토리 영상): AICRON으로 제작
