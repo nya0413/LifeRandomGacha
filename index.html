@@ -189,7 +189,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#2b2430;font-family:
 @keyframes cbob{50%{transform:translateY(-4px) scaleY(1.012)}}
 #cTint{position:absolute;inset:0}
 #cShS,#cShC,#cRefl{z-index:6}
-#bubble{position:absolute;left:0;top:0;z-index:22;max-width:330px;width:max-content;padding:8px 15px 6px;background:var(--bubble-bg);color:var(--c-ink);border-radius:22px;
+#bubble{position:absolute;left:0;top:0;z-index:22;max-width:380px;width:max-content;padding:8px 15px 6px;background:var(--bubble-bg);color:var(--c-ink);border-radius:22px;
   font-size:19px;font-weight:400;line-height:1.4;word-break:keep-all;text-align:center;box-shadow:0 8px 24px rgba(90,74,94,.18);opacity:0;pointer-events:none;translate:-50% -100%}
 #bubble::after{content:'';position:absolute;left:var(--tail-x,50%);bottom:-11px;translate:-50% 0;border:12px solid transparent;border-top-color:var(--bubble-bg);border-bottom:0}
 #bubble .caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--c-ink-soft);animation:blink .8s steps(1) infinite}
@@ -323,16 +323,22 @@ html,body{width:100%;height:100%;overflow:hidden;background:#2b2430;font-family:
 /* 그래프 */
 #resP2 h2{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:28px;font-weight:400;letter-spacing:.02em}
 #resP2 h2 span{color:var(--c-ink-soft);font-size:20px;font-weight:400;margin-left:12px}
-#rDist{position:absolute;left:60px;right:60px;top:110px;height:450px;background:rgba(255,250,246,.6);border-radius:28px}
-#rAxis{position:absolute;left:60px;right:60px;bottom:52px;height:2px;background:rgba(90,74,94,.35)}
-#rAxis .tk{position:absolute;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:700;color:var(--c-ink-soft)}
-#rAxis .tk::before{content:'';position:absolute;left:50%;top:-10px;width:1px;height:8px;background:rgba(90,74,94,.35)}
-#rBand{position:absolute;bottom:54px;height:350px;background:var(--band);border-radius:14px 14px 0 0;opacity:0}
-#rBand span{position:absolute;left:50%;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:800;color:var(--c-ink-soft);white-space:nowrap}
+#rDist{position:absolute;left:60px;right:60px;top:100px;height:500px}
+.rpan{position:absolute;top:0;width:530px;height:500px;background:rgba(255,250,246,.6);border-radius:28px}
+#rPanA{left:0}#rPanB{right:0}
+.rpan .pt{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:24px;font-weight:400;color:var(--c-ink)}
+#rPanB .pt{color:var(--dot-jp)}
+#rArrow{position:absolute;left:50%;top:250px;width:64px;height:64px;margin:-32px 0 0 -32px;opacity:0}
+#rArrow svg{width:100%;height:100%}
+.rAxis{position:absolute;left:40px;right:40px;bottom:52px;height:2px;background:rgba(90,74,94,.35)}
+.rAxis .tk{position:absolute;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:700;color:var(--c-ink-soft)}
+.rAxis .tk::before{content:'';position:absolute;left:50%;top:-10px;width:1px;height:8px;background:rgba(90,74,94,.35)}
+.rBand{position:absolute;bottom:54px;height:360px;background:var(--band);border-radius:14px 14px 0 0;opacity:0}
+.rBand span{position:absolute;left:50%;top:8px;translate:-50% 0;font-family:"Pretendard","Malgun Gothic",sans-serif;font-size:14px;font-weight:800;color:var(--c-ink-soft);white-space:nowrap}
 .dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--dot);opacity:0}
 .dot.jp{background:var(--dot-jp)}
 .dot.me{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--dot-me);box-shadow:0 0 0 4px rgba(255,250,246,.9),0 0 16px var(--dot-me);z-index:3}
-#meTag{position:absolute;translate:-50% -100%;margin-top:-20px;font-size:15px;font-weight:400;color:var(--c-paper);background:var(--dot-me);padding:3px 11px;border-radius:999px;opacity:0;z-index:4;white-space:nowrap}
+.meTag{position:absolute;translate:-50% -100%;margin-top:-20px;font-size:15px;font-weight:400;color:var(--c-paper);background:var(--dot-me);padding:3px 11px;border-radius:999px;opacity:0;z-index:4;white-space:nowrap}
 /* 마무리 문구 */
 .lineTxt{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;font-family:var(--f-ui);font-size:80px;line-height:1.2;white-space:nowrap}
 #sLine1 .lineTxt{color:var(--end-peach)}
@@ -469,7 +475,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#2b2430;font-family:
       <!-- 3) 그래프: 가상 인물 36명 분포 -->
       <section class="rsec" id="resP2">
         <h2>가상 인물 200명의 총점 <span></span></h2>
-        <div id="rDist"><div id="rBand"><span>70 ~ 85점</span></div><div id="rAxis"></div><div id="meTag">나</div></div>
+        <div id="rDist">
+          <div class="rpan" id="rPanA"><b class="pt">잭팟 전</b><div class="rBand"><span></span></div><div class="rAxis"></div></div>
+          <div id="rArrow"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="var(--dot-jp)"/><path d="M20 32h22M33 22l10 10-10 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="rpan" id="rPanB"><b class="pt">잭팟 후</b><div class="rBand"><span></span></div><div class="rAxis"></div></div>
+          <div class="meTag" id="meTagA">나</div><div class="meTag" id="meTagB">나</div>
+        </div>
       </section>
       <!-- 4) 문구1(검정) · 5) 문구2(복숭아, 캡슐에서 원으로 퍼지며 덮음) -->
       <section class="rsec" id="sLine1"><div class="lineTxt"></div></section>
@@ -600,7 +611,9 @@ const SFX={
   drop:()=>{tone(520,.09,'sine',.12,0,980);noise(.05,.05,0,2500)},
   bounce:()=>{tone(300,.08,'sine',.08,0,220)},
   select:()=>{tone(660,.08,'triangle',.12);tone(990,.12,'triangle',.1,.06)},
-  open:()=>{noise(.18,.14,0,3200,'highpass');tone(700,.15,'sine',.12,0,1400)},
+  open:()=>{noise(.12,.1,0,3200,'highpass');tone(784,.11,'triangle',.12,.02);          // "짜"
+    [1047,1319,1568].forEach(f=>tone(f,.85,'triangle',.075,.15));                          // "란~"
+    [2093,2637,3136,4186].forEach((f,k)=>tone(f,.3,'sine',.03,.2+k*.06))},                 // 반짝
   rv_low:()=>{tone(392,.35,'triangle',.12);tone(330,.5,'triangle',.11,.18)},
   rv_mid:()=>{tone(523,.3,'triangle',.12);tone(659,.4,'triangle',.12,.14)},
   rv_high:()=>{[523,659,784,1047].forEach((f,k)=>tone(f,.35,'triangle',.12,k*.09))},
@@ -615,7 +628,7 @@ const SFX={
 // 이름: [파일, 앞쪽 무음(초), 음량]
 const SND={bgm:['bgm',.05,.30],click:['click',.06,.7],knob:['knob',.06,2.2],reels:['reels',.02,.55],
   rv_high:['rv_high',.17,.45],rv_mid:['rv_mid',.09,1.1],rv_low:['rv_low',.15,.4],start:['start',.15,1],
-  type:['type2',.02,.45],wipeIn:['wipe_open',.045,.8],wipeOut:['wipe_close',.04,.8]};
+  type:['type2',.02,.45],open:['capsule_open',0,.8],wipeIn:['wipe_open',.045,.8],wipeOut:['wipe_close',.04,.8]};
 const SBUF={};let master=null,bgmBus=null,musicOut=null;
 function buses(){const a=ac();if(!a)return null;if(!master){master=a.createGain();master.gain.value=muted?0:1;master.connect(a.destination);musicOut=a.createGain();musicOut.gain.value=musicOff?0:1;musicOut.connect(master);bgmBus=a.createGain();bgmBus.gain.value=0;bgmBus.connect(musicOut)}return a}
 async function loadSounds(){const a=buses();if(!a)return;
@@ -629,7 +642,7 @@ function playSnd(k,{vol=1,rate=1,loop=false,offset=null,bus=null}={}){
   return {src,g,stop(fade=.12){try{const t=a.currentTime;g.gain.setTargetAtTime(0,t,fade/3);src.stop(t+fade+.05)}catch(e){}}};
 }
 // 합성음 이름 → 파일 소리로 바꿔 냄(손잡이 소리는 겹치지 않게 간격을 둠)
-const SFX_FILE={select:'click',knob:'knob',wipeIn:'wipeIn',wipeOut:'wipeOut'};
+const SFX_FILE={open:'open',select:'click',knob:'knob',wipeIn:'wipeIn',wipeOut:'wipeOut'};
 let knobAt=0;
 const sfx=n=>{try{
   const fk=SFX_FILE[n];
@@ -1465,7 +1478,7 @@ async function jackpotFlow(){
   const leverP=waitLever();
   // 처음 보는 레버라 말풍선으로 안내(하단 안내 대신)
   {hint('');const top=boxOf(lever.querySelector('.ball')),lw=boxOf(lever).w;
-   showTip({x:top.x+lw*.3+18,y:top.y+10,side:'right',label:'HOW TO PLAY',text:'레버를 잡고\n아래로 쭉 당겨요!',ring:Math.round(lw*.3),ringAt:[top.x,top.y]})}
+   showTip({x:top.x+lw*.3+18,y:top.y+10,side:'right',label:'HOW TO PLAY',text:'인생 일대의 기회가 왔어요!\n레버를 잡고 아래로 쭉 당겨 보세요.',ring:Math.round(lw*.3),ringAt:[top.x,top.y]})}
   await leverP;hideTip();
   await spinReels();
   await showTurningPoint(ST.turn);
@@ -1482,7 +1495,7 @@ async function jackpotFlow(){
 const SCORE={low:1,mid:2,high:3};
 const scoreOf=gr=>gr.reduce((t,g)=>t+SCORE[g],0)/18*100;
 const END_LINES=['뽑기 운은 저마다 달라도','인생은 한 번의 뽑기로 끝나지 않으니깐'];   // 마지막 두 장면에서만 화면에 넣음(미리 드러내지 않음)
-const PEOPLE=200, BAND=[70,85];   // 가상 인물 수(나 포함)
+const PEOPLE=200, BAND=[70,85], G_MIN=50;   // 가상 인물 수(나 포함)
 const SHORT=['가족','거주','교육','커리어','경제','지원'];
 const resEl=$('#result');
 // 같은 규칙으로 가상 인물 한 명의 인생을 뽑음
@@ -1677,8 +1690,10 @@ async function showResult(){
       <img src="${ASSET.object(i,g)}" alt="" onerror="this.style.visibility='hidden'">
       ${medalHTML(g,turn)}<div class="lab">${e.name}<span>${e.age}세</span></div></div>`}).join('');
   buildRadar();$('#rScore .v span').textContent='0';$('#rScore .sub').textContent='';
-  $('#rAxis').innerHTML=[30,40,50,60,70,80,90,100].map(v=>`<span class="tk" style="left:${(v-30)/70*100}%">${v}</span>`).join('');
+  document.querySelectorAll('#rDist .rAxis').forEach(ax=>ax.innerHTML=[50,60,70,80,90,100].map(v=>`<span class="tk" style="left:${(v-G_MIN)/(100-G_MIN)*100}%">${v}</span>`).join(''));
   [...$('#rDist').querySelectorAll('.dot')].forEach(d=>d.remove());
+  ['#rPanA','#rPanB','#rArrow','#meTagA','#meTagB'].forEach(q=>{const e=$(q);e.getAnimations().forEach(x=>x.cancel());e.style.opacity=0});
+  $('#rDist').querySelectorAll('.rBand').forEach(e=>{e.getAnimations().forEach(x=>x.cancel());e.style.opacity=0});
   const ht=await halftoneIn();
   resEl.classList.add('on');
   await unwhite();
@@ -1725,26 +1740,43 @@ async function showResult(){
 
   // ---- 2) 그래프: 가상 인물 36명이 잭팟 전 → 후 점수로 이동 ----
   await goSec(2);setState('end-graph');
-  const dist=$('#rDist'),W=dist.clientWidth-120,H=dist.clientHeight,axisY=H-52;
-  const X=s=>60+(clamp(s,30,100)-30)/70*W;
-  const layout=key=>{const stack={},pos=new Map();
-    // 같은 점수는 한 줄에 5개씩(가운데 → 좌우로) 위로 쌓음. 점수 간격이 약 86px라 옆 점수와 겹치지 않음
+  // 왼쪽 패널 = 잭팟 전, 오른쪽 패널 = 잭팟 후. 점은 #rDist 좌표계에 놓음
+  const dist=$('#rDist'),pA=$('#rPanA'),pB=$('#rPanB'),PW=pA.offsetWidth,H=dist.clientHeight,axisY=H-52,IW=PW-80;
+  const offA=pA.offsetLeft,offB=pB.offsetLeft;
+  const X=(s,off)=>off+40+(clamp(s,G_MIN,100)-G_MIN)/(100-G_MIN)*IW;
+  const layout=(key,off)=>{const cnt={};people.forEach(p=>{const s=Math.round(p[key]*10)/10;cnt[s]=(cnt[s]||0)+1});
+    const rows=Math.ceil(Math.max(...Object.values(cnt))/3),rh=Math.min(12,(axisY-90)/rows);
+    const stack={},pos=new Map();
+    // 같은 점수는 한 줄에 3개씩(가운데 → 좌우) 위로 쌓음
     people.filter(p=>!p.me).concat(people.filter(p=>p.me)).forEach(p=>{const s=Math.round(p[key]*10)/10,k=(stack[s]=(stack[s]||0)+1)-1;
-      pos.set(p,[X(p[key])+[0,-13,13,-26,26][k%5],axisY-12-Math.floor(k/5)*13])});return pos};
-  const pa=layout('a'),pb=layout('b');
-  const band=$('#rBand');Object.assign(band.style,{left:X(BAND[0])+'px',width:(X(BAND[1])-X(BAND[0]))+'px'});
-  const capt=$('#resP2 h2 span');capt.textContent='· 잭팟 전';
-  const dots=people.map(p=>{const d=document.createElement('div');d.className='dot'+(p.me?' me':'');const [x,y]=pa.get(p);d.style.left=x+'px';d.style.top=y+'px';dist.appendChild(d);return d});
-  const tag=$('#meTag');
-  dots.forEach((d,k)=>anim(d,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.3)',offset:.7},{opacity:1,transform:'scale(1)'}],{d:340,delay:k*6,e:'ease-out',fill:'forwards'}));
-  await sleep(PEOPLE*6+340);
-  {const [x,y]=pa.get(people[PEOPLE-1]);Object.assign(tag.style,{left:x+'px',top:y+'px'});anim(tag,[{opacity:0},{opacity:1}],{d:250,fill:'forwards'})}
-  await sleep(700);
-  capt.textContent='· 잭팟 후';sfx('whoosh');
-  await Promise.all(people.map((p,k)=>{const [x0,y0]=pa.get(p),[x1,y1]=pb.get(p),d=dots[k];if(p.jp&&!p.me)d.classList.add('jp');
-    return anim(d,[{left:x0+'px',top:y0+'px'},{left:x1+'px',top:y1+'px'}],{d:1500,e:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}).concat([
-    (()=>{const [x0,y0]=pa.get(people[PEOPLE-1]),[x1,y1]=pb.get(people[PEOPLE-1]);return anim(tag,[{left:x0+'px',top:y0+'px',opacity:1},{left:x1+'px',top:y1+'px',opacity:1}],{d:1500,e:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})})()]));
-  await anim(band,[{opacity:0},{opacity:1}],{d:400,fill:'forwards'});
+      pos.set(p,[X(p[key],off)+[0,-12,12][k%3],axisY-12-Math.floor(k/3)*rh])});return pos};
+  const pa=layout('a',offA),pb=layout('b',offB);
+  const inBand=key=>people.filter(p=>p[key]>=BAND[0]&&p[key]<=BAND[1]).length;
+  const bands=[...dist.querySelectorAll('.rBand')];
+  [[bands[0],offA,'a'],[bands[1],offB,'b']].forEach(([el,off,key])=>{
+    Object.assign(el.style,{left:(X(BAND[0],off)-off)+'px',width:(X(BAND[1],off)-X(BAND[0],off))+'px'});
+    el.firstChild.textContent=`70 ~ 85점 · ${inBand(key)}명`});
+  $('#resP2 h2 span').textContent='';
+  anim(pA,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{d:400,fill:'forwards'});
+  anim(pB,[{opacity:0,transform:'translateY(16px)'},{opacity:.45,transform:'none'}],{d:400,delay:120,fill:'forwards'});
+  const mkDot=(p,[x,y])=>{const d=document.createElement('div');d.className='dot'+(p.me?' me':'');d.style.left=x+'px';d.style.top=y+'px';dist.appendChild(d);return d};
+  const me_=people[PEOPLE-1],tagA=$('#meTagA'),tagB=$('#meTagB');
+  // 1) 왼쪽: 잭팟 전 점들이 하나씩 톡톡
+  const dotsA=people.map(p=>mkDot(p,pa.get(p)));
+  dotsA.forEach((d,k)=>anim(d,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.3)',offset:.7},{opacity:1,transform:'scale(1)'}],{d:340,delay:k*5,e:'ease-out',fill:'forwards'}));
+  await sleep(PEOPLE*5+340);
+  {const [x,y]=pa.get(me_);Object.assign(tagA.style,{left:x+'px',top:y+'px'});anim(tagA,[{opacity:0},{opacity:1}],{d:250,fill:'forwards'})}
+  await anim(bands[0],[{opacity:0},{opacity:1}],{d:400,fill:'forwards'});
+  await sleep(500);
+  // 2) 화살표 → 오른쪽 패널이 켜지고, 점들이 왼쪽 자리에서 오른쪽 잭팟 후 자리로 날아감(왼쪽은 그대로 남음)
+  anim($('#rArrow'),[{opacity:0,transform:'translateX(-14px) scale(.6)'},{opacity:1,transform:'translateX(4px) scale(1.12)',offset:.6},{opacity:1,transform:'none'}],{d:420,e:'ease-out',fill:'forwards'});
+  anim(pB,[{opacity:.45},{opacity:1}],{d:400,fill:'forwards'});
+  sfx('whoosh');
+  const dotsB=people.map(p=>{const d=mkDot(p,pa.get(p));if(p.jp&&!p.me)d.classList.add('jp');return d});
+  await Promise.all(people.map((p,k)=>{const [x0,y0]=pa.get(p),[x1,y1]=pb.get(p),d=dotsB[k];
+    return anim(d,[{left:x0+'px',top:y0+'px',opacity:0},{opacity:1,offset:.15},{left:x1+'px',top:y1+'px',opacity:1}],{d:1400,delay:k*3,e:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}));
+  {const [x,y]=pb.get(me_);Object.assign(tagB.style,{left:x+'px',top:y+'px'});anim(tagB,[{opacity:0},{opacity:1}],{d:250,fill:'forwards'})}
+  await anim(bands[1],[{opacity:0},{opacity:1}],{d:400,fill:'forwards'});
   ST.result.inBand={before:people.filter(p=>p.a>=BAND[0]&&p.a<=BAND[1]).length,after:people.filter(p=>p.b>=BAND[0]&&p.b<=BAND[1]).length};
   await sleep(400);
   await waitDown();
